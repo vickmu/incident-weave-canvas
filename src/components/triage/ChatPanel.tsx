@@ -1,5 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { composerTrigger, CHAT_COMMANDS } from "@/lib/chat-commands";
+import {
+  composerTrigger,
+  CHAT_COMMANDS,
+  DEFAULT_CHAT_AGENT,
+  showsAgentChip,
+} from "@/lib/chat-commands";
 import {
   Conversation,
   ConversationContent,
@@ -40,6 +45,7 @@ import {
   PanelRightOpen,
   AtSign,
   Slash,
+  Bot,
 } from "lucide-react";
 import type { Card } from "@/lib/triage-data";
 import { refLabel } from "@/lib/triage-data";
@@ -138,11 +144,29 @@ export function ChatPanel({
   collapsed = false,
   onToggleCollapse,
 }: ChatPanelProps) {
-  const { fetchTokens, activeCanvas, setAgentJob, chats, createChat, setChatMessages } =
-    useWorkspace();
-  const [agent, setAgent] = useState<Agent>(defaultAgent);
+  const {
+    fetchTokens,
+    activeCanvas,
+    setAgentJob,
+    chats,
+    createChat,
+    setChatMessages,
+    setChatAgent,
+  } = useWorkspace();
+  const [agent, setAgentState] = useState<Agent>(defaultAgent);
   const [localId, setLocalId] = useState<string | undefined>();
   const currentId = chatId ?? localId;
+  // The active agent belongs to the chat, so it survives opening another chat or a reload.
+  const seededFrom = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (seededFrom.current === currentId) return;
+    seededFrom.current = currentId;
+    setAgentState(chats.find((chat) => chat.id === currentId)?.agent ?? defaultAgent);
+  }, [currentId, chats, defaultAgent]);
+  const setAgent = (next: Agent) => {
+    setAgentState(next);
+    if (currentId) setChatAgent(currentId, next);
+  };
   const canvasChats = chats.filter((chat) => chat.canvasId === activeCanvas.id);
   const msgs = chats.find((chat) => chat.id === currentId)?.messages ?? [];
   const openChat = (id: string) => {
@@ -223,7 +247,7 @@ export function ChatPanel({
     if (!trimmed || busy) return;
     let threadId = currentId;
     if (!threadId || !chats.some((chat) => chat.id === threadId)) {
-      threadId = createChat();
+      threadId = createChat(undefined, agent);
       openChat(threadId);
     }
     const target = threadId;
@@ -711,22 +735,26 @@ export function ChatPanel({
                 <Mic />
               )}
             </Button>
-            <select
-              aria-label="Agent"
-              value={agent}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (value === "Triage" || value === "Trace" || value === "Code") setAgent(value);
-              }}
-              className="mr-auto min-w-0 rounded-full border border-border bg-card px-2 py-1 text-xs text-muted-foreground"
-            >
-              {(["Triage", "Trace", "Code"] as Agent[]).map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                  {running.includes(item) ? " · Running" : ""}
-                </option>
-              ))}
-            </select>
+            <div className="mr-auto flex min-w-0 items-center gap-2">
+              {showsAgentChip(agent) && (
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-info/30 bg-info/10 py-1 pl-2 pr-1 text-[11px] font-medium text-info">
+                  <Bot className="h-3 w-3 shrink-0" />
+                  {agent}
+                  {running.includes(agent) && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setAgent(DEFAULT_CHAT_AGENT)}
+                    aria-label={`Switch back to ${DEFAULT_CHAT_AGENT} agent`}
+                    title={`Switch back to ${DEFAULT_CHAT_AGENT}`}
+                    className="h-4 w-4 shrink-0 rounded-full text-info hover:bg-info/20 hover:text-info"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </span>
+              )}
+            </div>
             <Button
               type="button"
               variant="ghost"

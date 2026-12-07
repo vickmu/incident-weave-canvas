@@ -9,3 +9,4 @@
 - [x] Collapsible right chat across canvas and standalone views
 - [x] Replace agent header buttons with recent-chats icon and verify chat switching
 - [x] Remove empty-chat monogram and add @ card references and / commands
+- [x] Replace the agent dropdown with a composer chip set by /trace and /code

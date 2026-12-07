@@ -22,3 +22,9 @@ export const CHAT_COMMANDS = [
   { id: "tokens", label: "/tokens", description: "Fetch checkout tokens", prompt: "Pull " },
   { id: "new-chat", label: "/new-chat", description: "Start a new chat" },
 ];
+
+// The chat always starts with the Triage agent; /trace and /code switch it.
+export const DEFAULT_CHAT_AGENT = "Triage";
+
+// The composer chip is only shown once the agent differs from the default.
+export const showsAgentChip = (agent: string) => agent !== DEFAULT_CHAT_AGENT;

@@ -42,6 +42,7 @@ export interface ChatThread {
   canvasId: string;
   title: string;
   messages: ChatMsg[];
+  agent?: Agent;
 }
 export const CHATS_STORAGE_KEY = "triage-canvas.chats.v1";
 
@@ -67,8 +68,9 @@ export function parseSavedChats(raw: string | null): ChatThread[] {
 
 interface WorkspaceValue {
   chats: ChatThread[];
-  createChat: (canvasId?: string) => string;
+  createChat: (canvasId?: string, agent?: Agent) => string;
   setChatMessages: (id: string, updater: (messages: ChatMsg[]) => ChatMsg[]) => void;
+  setChatAgent: (id: string, agent: Agent) => void;
   agentJobs: AgentJob[];
   setAgentJob: (job: AgentJob) => void;
   fetchJobs: FetchJob[];
@@ -121,14 +123,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 
   const createChat = useCallback(
-    (canvasId?: string) => {
+    (canvasId?: string, agent?: Agent) => {
       const id = `chat-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
       const target = canvasId ?? activeCanvasId;
-      setChats((current) => [...current, { id, canvasId: target, title: "New chat", messages: [] }]);
+      setChats((current) => [
+        ...current,
+        { id, canvasId: target, title: "New chat", messages: [], ...(agent ? { agent } : {}) },
+      ]);
       return id;
     },
     [activeCanvasId],
   );
+
+  const setChatAgent = useCallback((id: string, agent: Agent) => {
+    setChats((current) => current.map((chat) => (chat.id === id ? { ...chat, agent } : chat)));
+  }, []);
 
   const setChatMessages = useCallback(
     (id: string, updater: (messages: ChatMsg[]) => ChatMsg[]) => {
@@ -238,6 +247,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       chats,
       createChat,
       setChatMessages,
+      setChatAgent,
       agentJobs,
       setAgentJob,
       fetchJobs,
@@ -255,6 +265,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       chats,
       createChat,
       setChatMessages,
+      setChatAgent,
       agentJobs,
       setAgentJob,
       fetchJobs,

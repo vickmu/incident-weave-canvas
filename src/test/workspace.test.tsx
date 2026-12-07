@@ -62,6 +62,20 @@ describe("Saved chats", () => {
     expect(saved[0]?.messages[0]?.id).toBe("m1");
   });
 
+  it("keeps the switched-to agent on its own chat", () => {
+    localStorage.clear();
+    const { result } = renderHook(() => useWorkspace(), { wrapper });
+    let chat = "";
+    act(() => {
+      chat = result.current.createChat(undefined, "Trace");
+    });
+    expect(result.current.chats.find((item) => item.id === chat)?.agent).toBe("Trace");
+    act(() => result.current.setChatAgent(chat, "Code"));
+    expect(result.current.chats.find((item) => item.id === chat)?.agent).toBe("Code");
+    const saved = parseSavedChats(localStorage.getItem(CHATS_STORAGE_KEY));
+    expect(saved.find((item) => item.id === chat)?.agent).toBe("Code");
+  });
+
   it("drops unfinished replies' running state when restoring", () => {
     const restored = parseSavedChats(
       JSON.stringify([
