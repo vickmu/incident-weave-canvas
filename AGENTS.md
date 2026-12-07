@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Canvas data is realistic demo data in src/lib/triage-data.ts; why: user chose demo data first, real Jira/PagerDuty APIs swap in later.
+- AI calls live in server routes src/routes/api/{chat,speech,transcribe}.ts via @lovable.dev/ai-gateway; why: chat streams text, speech returns WAV for <audio>, transcribe takes multipart.
+- Agent personas (Triage, Trace, Code) are defined in src/lib/ai.server.ts; why: one place to tune how agents divide work.
