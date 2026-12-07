@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, FileCode2, GitCompare, LineChart, Link2, Ticket, CreditCard, Table2, X, Minus, Plus, MessageSquarePlus, Maximize2 } from "lucide-react";
+import { Bell, Github, GitCompare, LineChart, Link2, Ticket, CreditCard, Table2, X, Minus, Plus, MessageSquarePlus, Maximize2 } from "lucide-react";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { Card, CardKind, Link } from "@/lib/triage-data";
 import { KIND_LABEL } from "@/lib/triage-data";
 import { CardBody } from "./CardBody";
 import { cn } from "@/lib/utils";
 
-export const KIND_ICON: Record<CardKind, typeof Bell> = { jira: Ticket, token: CreditCard, corr: Link2, pagerduty: Bell, graph: LineChart, fpti: Table2, code: FileCode2, compare: GitCompare };
+export const KIND_ICON: Record<CardKind, typeof Bell> = { jira: Ticket, token: CreditCard, corr: Link2, pagerduty: Bell, graph: LineChart, fpti: Table2, code: Github, compare: GitCompare };
 const CARD_W = 270;
 
 interface Props {

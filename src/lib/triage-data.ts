@@ -13,6 +13,15 @@ export interface CodeCard extends CardBase { kind: "code"; file: string; lang: s
 export interface CompareCard extends CardBase { kind: "compare"; leftId?: string; rightId?: string }
 export type Card = JiraCard | TokenCard | CorrCard | PagerCard | GraphCard | FptiCard | CodeCard | CompareCard;
 export interface Link { from: string; to: string }
+
+export function githubFileUrl(card: CodeCard): string {
+  const lastLine = card.code.split("\n").length;
+  return `https://github.com/${card.repo}/blob/${card.branch}/${card.file}#L1-L${lastLine}`;
+}
+
+export function githubPullUrl(card: CodeCard): string {
+  return `https://github.com/${card.repo}/pull/${card.pr.number}`;
+}
 export interface InvestigationCanvas { id: string; name: string; cards: Card[]; links: Link[] }
 
 export const CARD_KINDS: CardKind[] = ["jira", "token", "corr", "pagerduty", "graph", "fpti", "code", "compare"];

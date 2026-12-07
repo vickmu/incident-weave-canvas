@@ -1,5 +1,6 @@
+import { ExternalLink, Github } from "lucide-react";
 import type { Card, ChartType, JiraCard } from "@/lib/triage-data";
-import { KIND_LABEL, refLabel } from "@/lib/triage-data";
+import { githubFileUrl, githubPullUrl, KIND_LABEL, refLabel } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
 
 const JIRA_FLOW: JiraCard["status"][] = ["To Do", "In Progress", "In Review", "Done"];
@@ -125,10 +126,10 @@ export function CardBody({ card, all, update }: { card: Card; all: Card[]; updat
       );
     case "code":
       return (
-        <div className="space-y-1">
-          <p className="truncate font-mono text-[10px] text-muted-foreground">{card.file}</p>
-          <p className="truncate font-mono text-[10px] text-info">{card.repo} · PR #{card.pr.number}</p>
-          <textarea aria-label="Code" spellCheck={false} value={card.code} onChange={(e) => update({ code: e.target.value })} onPointerDown={(e) => e.stopPropagation()}
+        <div className="space-y-2">
+          <a href={githubFileUrl(card)} target="_blank" rel="noreferrer" aria-label="Open GitHub code reference" onPointerDown={(e) => e.stopPropagation()} className="flex items-center gap-1.5 font-mono text-[10px] text-info hover:underline"><Github className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{card.file}</span><ExternalLink className="h-3 w-3 shrink-0" /></a>
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px]"><span className="truncate text-muted-foreground">{card.repo}</span><a href={githubPullUrl(card)} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} className="shrink-0 text-info hover:underline">PR #{card.pr.number}</a></div>
+          <textarea aria-label="Code" spellCheck={false} wrap="off" value={card.code} onChange={(e) => update({ code: e.target.value })} onPointerDown={(e) => e.stopPropagation()}
             className="h-48 w-full resize-y rounded bg-background p-3 font-mono text-xs leading-6 text-success outline-hidden focus:ring-1 focus:ring-ring" />
         </div>
       );
