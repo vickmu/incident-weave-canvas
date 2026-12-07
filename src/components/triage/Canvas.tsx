@@ -84,6 +84,8 @@ export function Canvas({
     const el = ref.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (e.target instanceof Element && e.target.closest("textarea, [data-canvas-scroll]"))
+        return;
       e.preventDefault();
       const v = viewRef.current;
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);

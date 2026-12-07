@@ -52,7 +52,7 @@ export interface FptiCard extends CardBase {
 export interface PullRequest {
   number: number;
   title: string;
-  state: "Open" | "Draft" | "Merged";
+  state: "Open" | "Draft" | "Merged" | "Closed";
   additions: number;
   deletions: number;
 }
@@ -61,6 +61,7 @@ export interface CodeCard extends CardBase {
   file: string;
   lang: string;
   code: string;
+  previousCode?: string;
   repo: string;
   branch: string;
   pr: PullRequest;
@@ -152,7 +153,7 @@ export function refLabel(c: Card): string {
 
 const errSeries = [0.4, 0.5, 0.4, 0.6, 0.5, 0.7, 0.6, 1.1, 2.4, 4.8, 7.9, 9.3, 8.7, 9.6, 10.2, 9.1];
 
-const CAPTURE_CLIENT_JAVA = `public final class CaptureClient {
+const CAPTURE_CLIENT_BEFORE_JAVA = `public final class CaptureClient {
   private final AcquirerClient acquirer;
   private final RetryPolicy retryPolicy;
 
@@ -175,6 +176,11 @@ const CAPTURE_CLIENT_JAVA = `public final class CaptureClient {
     return retryPolicy.execute(() -> acquirer.capture(request));
   }
 }`;
+
+const CAPTURE_CLIENT_JAVA = CAPTURE_CLIENT_BEFORE_JAVA
+  .replace(".maxAttempts(5)", ".maxAttempts(3)")
+  .replace("        auth.currency()", "        auth.currency(),\n        auth.id() // Stable idempotency key across retries")
+  .replace("    // Retries currently reuse the request without an idempotency key.", "    // Every retry uses the same idempotency key.");
 
 const TRIAGE_NOTE_MD = `**Symptom:** duplicate auth holds when \`acquirer-eu\` times out.
 
@@ -288,6 +294,7 @@ export const initialCards: Card[] = [
       deletions: 9,
     },
     code: CAPTURE_CLIENT_JAVA,
+    previousCode: CAPTURE_CLIENT_BEFORE_JAVA,
   },
   {
     id: "c9",
@@ -438,6 +445,7 @@ export const initialCanvases: InvestigationCanvas[] = [
           deletions: 6,
         },
         code: CAPTURE_CLIENT_JAVA,
+        previousCode: CAPTURE_CLIENT_BEFORE_JAVA,
       },
       {
         id: "d6",
@@ -575,6 +583,7 @@ export function newCard(kind: CardKind, x: number, y: number): Card {
           deletions: 7,
         },
         code: CAPTURE_CLIENT_JAVA,
+        previousCode: CAPTURE_CLIENT_BEFORE_JAVA,
       };
     case "compare":
       return { ...base, kind, title: "Comparison" };

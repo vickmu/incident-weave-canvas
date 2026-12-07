@@ -10,3 +10,6 @@
 - [x] Replace agent header buttons with recent-chats icon and verify chat switching
 - [x] Remove empty-chat monogram and add @ card references and / commands
 - [x] Replace the agent dropdown with a composer chip set by /trace and /code
+- [x] Show PR status, change totals, and added/removed code in canvas and standalone references
+- [x] Verify PR changes and preserve code editing
+- [x] Restore scrolling inside GitHub code cards without zooming the canvas

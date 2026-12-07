@@ -4,6 +4,7 @@ import { ExternalLink, Github, Pencil, Eye } from "lucide-react";
 import type { Card, ChartType, JiraCard, NoteCard } from "@/lib/triage-data";
 import { githubFileUrl, githubPullUrl, KIND_LABEL, refLabel } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
+import { PullRequestChanges, PullRequestCode, PullRequestStatus } from "./PullRequestCode";
 
 const JIRA_FLOW: JiraCard["status"][] = ["To Do", "In Progress", "In Review", "Done"];
 
@@ -339,15 +340,11 @@ export function CardBody({
               PR #{card.pr.number}
             </a>
           </div>
-          <textarea
-            aria-label="Code"
-            spellCheck={false}
-            wrap="off"
-            value={card.code}
-            onChange={(e) => update({ code: e.target.value })}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="h-48 w-full resize-y rounded bg-background p-3 font-mono text-xs leading-6 text-success outline-hidden focus:ring-1 focus:ring-ring"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <PullRequestStatus pr={card.pr} />
+            <PullRequestChanges pr={card.pr} />
+          </div>
+          <PullRequestCode card={card} onUpdate={(code) => update({ code })} compact />
         </div>
       );
     case "note":

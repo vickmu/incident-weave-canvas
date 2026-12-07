@@ -45,3 +45,5 @@ use the editor.
 - Chat threads live in WorkspaceProvider and persist to localStorage (parseSavedChats restores them); why: user chose to keep chats in this browser.
 - Chat collapse is controlled by each page while ChatPanel stays mounted; why: drafts and running replies survive hiding the panel.
 - Composer triggers and slash commands are defined in src/lib/chat-commands.ts; why: card mentions and command parsing can be tested independently of chat rendering.
+- Render PR status and file changes through shared PullRequestCode components using diffLines against a stored base revision; why: canvas and standalone references stay consistent and edits recompute the diff without confusing file changes with repository-wide PR totals.
+- Canvas wheel zoom must leave textareas and data-canvas-scroll regions to native scrolling; why: code changes and editors must scroll independently of the canvas.
