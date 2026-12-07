@@ -11,7 +11,7 @@ import { useWorkspace } from "@/components/triage/WorkspaceContext";
 import { CARD_KINDS, KIND_LABEL, isCardKind, newCard, refLabel, type Card, type CardKind } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_AGENT: Record<CardKind, Agent> = { jira: "Triage", token: "Trace", corr: "Trace", pagerduty: "Triage", graph: "Triage", fpti: "Triage", code: "Code", compare: "Triage" };
+const DEFAULT_AGENT: Record<CardKind, Agent> = { jira: "Triage", token: "Trace", corr: "Trace", pagerduty: "Triage", graph: "Triage", fpti: "Triage", code: "Code", compare: "Triage", note: "Triage" };
 const SUGGESTIONS: Record<CardKind, string[]> = {
   jira: ["Summarize this ticket and suggest next steps", "What should be added before moving this to review?"],
   token: ["Where did this checkout fail?", "Explain the timing of the failed capture"],
@@ -21,6 +21,7 @@ const SUGGESTIONS: Record<CardKind, string[]> = {
   fpti: ["Which checkout step needs attention?", "Summarize the conversion changes"],
   code: ["Explain the bug in this code", "Propose a safer capture retry implementation"],
   compare: ["Compare these two items", "What do these items suggest about the root cause?"],
+  note: ["Summarize this note for the incident channel", "Turn this note into action items"],
 };
 
 export const Route = createFileRoute("/views/$kind")({

@@ -1,4 +1,4 @@
-export type CardKind = "jira" | "token" | "corr" | "pagerduty" | "graph" | "fpti" | "code" | "compare";
+export type CardKind = "jira" | "token" | "corr" | "pagerduty" | "graph" | "fpti" | "code" | "compare" | "note";
 export type ChartType = "area" | "line" | "bar" | "dotted";
 
 export interface CardBase { id: string; kind: CardKind; x: number; y: number; title: string }
@@ -11,7 +11,8 @@ export interface FptiCard extends CardBase { kind: "fpti"; rows: { page: string;
 export interface PullRequest { number: number; title: string; state: "Open" | "Draft" | "Merged"; additions: number; deletions: number }
 export interface CodeCard extends CardBase { kind: "code"; file: string; lang: string; code: string; repo: string; branch: string; pr: PullRequest }
 export interface CompareCard extends CardBase { kind: "compare"; leftId?: string; rightId?: string }
-export type Card = JiraCard | TokenCard | CorrCard | PagerCard | GraphCard | FptiCard | CodeCard | CompareCard;
+export interface NoteCard extends CardBase { kind: "note"; body: string; author: string; updated: string }
+export type Card = JiraCard | TokenCard | CorrCard | PagerCard | GraphCard | FptiCard | CodeCard | CompareCard | NoteCard;
 export interface Link { from: string; to: string }
 
 export function githubFileUrl(card: CodeCard): string {
@@ -24,12 +25,12 @@ export function githubPullUrl(card: CodeCard): string {
 }
 export interface InvestigationCanvas { id: string; name: string; cards: Card[]; links: Link[] }
 
-export const CARD_KINDS: CardKind[] = ["jira", "token", "corr", "pagerduty", "graph", "fpti", "code", "compare"];
+export const CARD_KINDS: CardKind[] = ["jira", "token", "corr", "pagerduty", "graph", "fpti", "code", "compare", "note"];
 export function isCardKind(value: string): value is CardKind { return CARD_KINDS.includes(value as CardKind); }
 
 export const KIND_LABEL: Record<CardKind, string> = {
   jira: "Jira ticket", token: "Checkout token", corr: "Correlation ID", pagerduty: "PagerDuty alert",
-  graph: "Graph", fpti: "FPTI data", code: "Code", compare: "Comparison",
+  graph: "Graph", fpti: "FPTI data", code: "Code", compare: "Comparison", note: "Markdown note",
 };
 
 export function refLabel(c: Card): string {
@@ -69,6 +70,18 @@ const CAPTURE_CLIENT_JAVA = `public final class CaptureClient {
   }
 }`;
 
+const TRIAGE_NOTE_MD = `**Symptom:** duplicate auth holds when \`acquirer-eu\` times out.
+
+- Retries reuse the same \`CaptureRequest\` with no idempotency key
+- p99 latency crossed 2.5 s at 03:48; 5xx rate is 9.6 %
+- Buyer impact: ~31 390 confirmations reached checkout:confirm
+
+### Next steps
+
+1. Add idempotency keys in \`payments-core\`
+2. Cap retries at 3 with jittered backoff
+3. Re-check FPTI conversion once the fix ships`;
+
 export const initialCards: Card[] = [
   { id: "c1", kind: "pagerduty", x: 60, y: 40, title: "P1 checkout-api 5xx spike", severity: "P1", service: "checkout-api", time: "04:12", acked: false, resolved: false },
   { id: "c2", kind: "jira", x: 360, y: 40, title: "Payment capture timeout", key: "PAY-2231", status: "In Progress", assignee: "M. Okafor", priority: "Highest", summary: "Capture calls to acquirer-eu exceed 3s and are retried, producing duplicate auth holds." },
@@ -84,6 +97,7 @@ export const initialCards: Card[] = [
   { id: "c7", kind: "fpti", x: 960, y: 40, title: "FPTI funnel · EU", rows: [
     { page: "checkout:review", views: 48210, conv: 91.2, prev: 92.0 }, { page: "checkout:payment", views: 43970, conv: 71.4, prev: 88.6 }, { page: "checkout:confirm", views: 31390, conv: 97.9, prev: 98.1 } ] },
   { id: "c8", kind: "code", x: 960, y: 330, title: "Capture client", file: "payments-core/src/main/java/com/payments/acquirer/CaptureClient.java", lang: "java", repo: "payments/payments-core", branch: "fix/idempotent-capture", pr: { number: 2437, title: "Make capture retries idempotent", state: "Open", additions: 48, deletions: 9 }, code: CAPTURE_CLIENT_JAVA },
+  { id: "c9", kind: "note", x: 660, y: 620, title: "Capture retry hypothesis", author: "M. Okafor", updated: "04:26", body: TRIAGE_NOTE_MD },
 ];
 export const initialLinks: Link[] = [ { from: "c1", to: "c2" }, { from: "c2", to: "c5" }, { from: "c3", to: "c5" }, { from: "c1", to: "c4" }, { from: "c2", to: "c8" } ];
 
@@ -96,6 +110,7 @@ export const initialCanvases: InvestigationCanvas[] = [
     { id: "d4", kind: "corr", x: 360, y: 310, title: "Slow trace", corrId: "71bd90", spans: [
       { svc: "edge-gw", start: 0, dur: 2860 }, { svc: "checkout-api", start: 30, dur: 2790 }, { svc: "payments-core", start: 180, dur: 2550 }, { svc: "acquirer-eu", start: 240, dur: 2420, err: true } ] },
     { id: "d5", kind: "code", x: 660, y: 40, title: "Capture client", file: "payments-core/src/main/java/com/payments/acquirer/CaptureClient.java", lang: "java", repo: "payments/payments-core", branch: "fix/idempotent-capture", pr: { number: 2429, title: "Add capture idempotency keys", state: "Draft", additions: 31, deletions: 6 }, code: CAPTURE_CLIENT_JAVA },
+    { id: "d6", kind: "note", x: 660, y: 620, title: "Acquirer latency note", author: "S. Lindqvist", updated: "03:55", body: TRIAGE_NOTE_MD },
   ], links: [{ from: "d1", to: "d2" }, { from: "d1", to: "d3" }, { from: "d2", to: "d5" }] },
 ];
 
@@ -115,5 +130,6 @@ export function newCard(kind: CardKind, x: number, y: number): Card {
       { page: "checkout:review", views: 48210, conv: 91.2, prev: 92.0 }, { page: "checkout:payment", views: 43970, conv: 71.4, prev: 88.6 }, { page: "checkout:confirm", views: 31390, conv: 97.9, prev: 98.1 } ] };
     case "code": return { ...base, kind, title: "Capture client", file: "payments-core/src/main/java/com/payments/acquirer/CaptureClient.java", lang: "java", repo: "payments/payments-core", branch: "fix/capture-retries", pr: { number: 2400 + n, title: "Harden capture retry policy", state: "Draft", additions: 24, deletions: 7 }, code: CAPTURE_CLIENT_JAVA };
     case "compare": return { ...base, kind, title: "Comparison" };
+    case "note": return { ...base, kind, title: "Triage note", author: "You", updated: "now", body: "## Note\n\n- What we know\n- What to check next" };
   }
 }

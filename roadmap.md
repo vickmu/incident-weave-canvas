@@ -1,9 +1,4 @@
-# Current work
+# Roadmap
 
-- [x] Add shared multi-canvas state and canvas controls
-- [x] Add full standalone views for every component type
-- [x] Add dedicated text/voice chat to each standalone view
-- [x] Add repository, branch, pull request, and code-block references
-- [x] Add dynamic line, area, bar, and dotted charts with editable data
-- [x] Add routing and workspace tests
-- [x] Verify the main flows in the running app
+- [x] GitHub-style code block width: fit the longest Java line in both the canvas card and the standalone view
+- [ ] Markdown note component ("MD entry"): new card kind with editable Markdown, preview, palette entry, standalone view, chat reference

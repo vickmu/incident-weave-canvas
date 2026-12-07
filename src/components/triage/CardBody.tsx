@@ -1,5 +1,7 @@
-import { ExternalLink, Github } from "lucide-react";
-import type { Card, ChartType, JiraCard } from "@/lib/triage-data";
+import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { ExternalLink, Github, Pencil, Eye } from "lucide-react";
+import type { Card, ChartType, JiraCard, NoteCard } from "@/lib/triage-data";
 import { githubFileUrl, githubPullUrl, KIND_LABEL, refLabel } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +52,28 @@ function summary(c: Card): string {
     case "pagerduty": return c.acked ? "acked" : "triggered";
     default: return "";
   }
+}
+
+function NotePreview({ card, update }: { card: NoteCard; update: (patch: Partial<Card>) => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-medium leading-snug">{card.title}</p>
+        <button onClick={() => setEditing((current) => !current)} onPointerDown={(e) => e.stopPropagation()}
+          className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground">
+          {editing ? <Eye className="h-3 w-3" /> : <Pencil className="h-3 w-3" />} {editing ? "Preview" : "Edit"}
+        </button>
+      </div>
+      {editing ? (
+        <textarea aria-label="Markdown source" spellCheck={false} value={card.body} onChange={(e) => update({ body: e.target.value })} onPointerDown={(e) => e.stopPropagation()}
+          className="h-40 w-full resize-y rounded bg-background p-3 font-mono text-xs leading-6 text-foreground outline-hidden focus:ring-1 focus:ring-ring" />
+      ) : (
+        <div className="markdown-body max-h-44 overflow-y-auto rounded bg-background p-3"><ReactMarkdown>{card.body}</ReactMarkdown></div>
+      )}
+      <p className="font-mono text-[10px] text-muted-foreground">{card.author} · updated {card.updated}</p>
+    </div>
+  );
 }
 
 export function CardBody({ card, all, update }: { card: Card; all: Card[]; update: (patch: Partial<Card>) => void }) {
@@ -133,6 +157,8 @@ export function CardBody({ card, all, update }: { card: Card; all: Card[]; updat
             className="h-48 w-full resize-y rounded bg-background p-3 font-mono text-xs leading-6 text-success outline-hidden focus:ring-1 focus:ring-ring" />
         </div>
       );
+    case "note":
+      return <NotePreview card={card} update={update} />;
     case "compare": {
       const options = all.filter((c) => c.kind !== "compare");
       const left = all.find((c) => c.id === card.leftId);

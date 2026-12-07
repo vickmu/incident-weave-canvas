@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Github, GitCompare, LineChart, Link2, Ticket, CreditCard, Table2, X, Minus, Plus, MessageSquarePlus, Maximize2 } from "lucide-react";
+import { Bell, Github, GitCompare, LineChart, Link2, Ticket, CreditCard, Table2, X, Minus, Plus, MessageSquarePlus, Maximize2, FileText } from "lucide-react";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { Card, CardKind, Link } from "@/lib/triage-data";
 import { KIND_LABEL } from "@/lib/triage-data";
 import { CardBody } from "./CardBody";
 import { cn } from "@/lib/utils";
 
-export const KIND_ICON: Record<CardKind, typeof Bell> = { jira: Ticket, token: CreditCard, corr: Link2, pagerduty: Bell, graph: LineChart, fpti: Table2, code: Github, compare: GitCompare };
+export const KIND_ICON: Record<CardKind, typeof Bell> = { jira: Ticket, token: CreditCard, corr: Link2, pagerduty: Bell, graph: LineChart, fpti: Table2, code: Github, compare: GitCompare, note: FileText };
 const CARD_W = 270;
+const CODE_CARD_W = 600;
+const widthOf = (kind: CardKind) => (kind === "code" ? CODE_CARD_W : CARD_W);
 
 interface Props {
   cards: Card[]; links: Link[]; selected: string[];
@@ -51,7 +53,7 @@ export function Canvas({ cards, links, selected, setSelected, onMove, onUpdate, 
     else if (d.id) onMove(d.id, d.ox + (e.clientX - d.sx) / view.z, d.oy + (e.clientY - d.sy) / view.z);
   };
 
-  const center = (id: string) => { const c = cards.find((x) => x.id === id); return c ? { x: c.x + CARD_W / 2, y: c.y + (heights[id] ?? 140) / 2 } : null; };
+  const center = (id: string) => { const c = cards.find((x) => x.id === id); return c ? { x: c.x + widthOf(c.kind) / 2, y: c.y + (heights[id] ?? 140) / 2 } : null; };
 
   return (
     <div ref={ref} data-testid="canvas" className="canvas-grid relative h-full w-full touch-none overflow-clip bg-background select-none"
@@ -59,7 +61,7 @@ export function Canvas({ cards, links, selected, setSelected, onMove, onUpdate, 
       onPointerDown={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).dataset["layer"]) { setSelected([]); drag.current = { type: "pan", sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } }}
       onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }}
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { const k = e.dataTransfer.getData("text/kind") as CardKind; if (k) { const p = toWorld(e.clientX, e.clientY); onDrop(k, p.x - CARD_W / 2, p.y - 40); } }}>
+      onDrop={(e) => { const k = e.dataTransfer.getData("text/kind") as CardKind; if (k) { const p = toWorld(e.clientX, e.clientY); onDrop(k, p.x - widthOf(k) / 2, p.y - 40); } }}>
       <div data-layer="1" className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1}>
           {links.map((l) => { const a = center(l.from), b = center(l.to); if (!a || !b) return null; const mx = (a.x + b.x) / 2;
@@ -70,7 +72,7 @@ export function Canvas({ cards, links, selected, setSelected, onMove, onUpdate, 
           return (
             <div key={c.id} data-testid={`card-${c.kind}`} ref={(el) => { if (el && heights[c.id] !== el.offsetHeight) setHeights((h) => ({ ...h, [c.id]: el.offsetHeight })); }}
               className={cn("absolute rounded-lg border bg-card text-sm shadow-lg shadow-black/30 transition-shadow", isSel ? "border-primary ring-2 ring-primary/40" : "border-border")}
-              style={{ left: c.x, top: c.y, width: CARD_W }}>
+              style={{ left: c.x, top: c.y, width: widthOf(c.kind) }}>
               <div className="flex cursor-grab items-center gap-2 rounded-t-lg border-b border-border bg-secondary/60 px-3 py-1.5 active:cursor-grabbing"
                 onPointerDown={(e) => { e.stopPropagation(); setSelected(e.shiftKey || e.metaKey ? (isSel ? selected.filter((s) => s !== c.id) : [...selected, c.id]) : isSel ? selected : [c.id]);
                   drag.current = { type: "card", id: c.id, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }}

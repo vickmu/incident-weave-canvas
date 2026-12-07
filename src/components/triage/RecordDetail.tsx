@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AlertTriangle, BarChart3, Check, CheckCircle2, Copy, ExternalLink, GitBranch, Github, GitPullRequest, RefreshCw, XCircle } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { AlertTriangle, BarChart3, Check, CheckCircle2, Copy, ExternalLink, Eye, FileText, GitBranch, Github, GitPullRequest, Pencil, RefreshCw, XCircle } from "lucide-react";
 import type { Card, ChartType, GraphCard, JiraCard } from "@/lib/triage-data";
 import { githubFileUrl, githubPullUrl, KIND_LABEL, refLabel } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
@@ -48,13 +49,13 @@ export function RecordDetail({ card, cards, onUpdate }: { card: Card; cards: Car
   const update = (patch: Partial<Card>) => onUpdate(card.id, patch);
 
   return (
-    <div className={cn("mx-auto w-full p-6 lg:p-8", card.kind === "code" ? "max-w-7xl" : "max-w-5xl")}>
+    <div className={cn("mx-auto w-full", card.kind === "code" ? "max-w-none p-4 lg:p-6" : "max-w-5xl p-6 lg:p-8")}>
       <div className="mb-6 flex items-start gap-4 border-b border-border pb-6">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><Icon className="h-5 w-5" /></span>
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">{KIND_LABEL[card.kind]}</p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">{card.title}</h2>
-          <p className="mt-1 font-mono text-sm text-muted-foreground">{refLabel(card)}</p>
+          {refLabel(card) !== card.title && <p className="mt-1 font-mono text-sm text-muted-foreground">{refLabel(card)}</p>}
         </div>
       </div>
 
@@ -130,6 +131,8 @@ export function RecordDetail({ card, cards, onUpdate }: { card: Card; cards: Car
 
       {card.kind === "code" && <CodeReference card={card} onUpdate={update} />}
 
+      {card.kind === "note" && <NoteDetail card={card} onUpdate={update} />}
+
       {card.kind === "compare" && (
         <Comparison card={card} cards={cards} onUpdate={onUpdate} />
       )}
@@ -177,6 +180,45 @@ function GraphDetail({ card, onUpdate }: { card: GraphCard; onUpdate: (patch: Pa
   );
 }
 
+function NoteDetail({ card, onUpdate }: { card: Extract<Card, { kind: "note" }>; onUpdate: (patch: Partial<Card>) => void }) {
+  const [editing, setEditing] = useState(false);
+  const words = card.body.trim().split(/\s+/).filter(Boolean).length;
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-3"><Metric label="Author" value={card.author} /><Metric label="Updated" value={card.updated} /><Metric label="Words" value={String(words)} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg border border-border bg-secondary/60 p-4">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground"><FileText className="h-4 w-4" /> Markdown note</p>
+          <p className="mt-1 text-xs text-muted-foreground">Write the source or read the rendered note — the canvas card follows.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setEditing((current) => !current)} aria-pressed={editing}
+            className={cn("inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium", editing ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+            {editing ? <Eye className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />} {editing ? "Preview" : "Edit"}
+          </button>
+          <CopyButton value={card.body} label="Copy Markdown" />
+        </div>
+      </div>
+      {editing ? (
+        <div className="-mt-5 grid overflow-hidden rounded-b-lg border border-t-0 border-border bg-background lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col border-border lg:border-r">
+            <label className="border-b border-border px-4 py-2 text-xs text-muted-foreground">Title
+              <input value={card.title} onChange={(event) => onUpdate({ title: event.target.value })} className="mt-1.5 h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring" />
+            </label>
+            <textarea aria-label="Markdown source" spellCheck={false} value={card.body} onChange={(event) => onUpdate({ body: event.target.value })}
+              className="h-[520px] w-full flex-1 resize-y bg-transparent p-5 font-mono text-sm leading-7 text-foreground outline-none focus:ring-1 focus:ring-ring" />
+          </div>
+          <div aria-label="Markdown preview" className="markdown-body min-w-0 p-5"><ReactMarkdown>{card.body}</ReactMarkdown></div>
+        </div>
+      ) : (
+        <div className="-mt-5 rounded-b-lg border border-t-0 border-border bg-background p-6">
+          <div className="markdown-body max-w-3xl"><ReactMarkdown>{card.body}</ReactMarkdown></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CodeReference({ card, onUpdate }: { card: Extract<Card, { kind: "code" }>; onUpdate: (patch: Partial<Card>) => void }) {
   const fileUrl = githubFileUrl(card);
   return (
@@ -186,9 +228,9 @@ function CodeReference({ card, onUpdate }: { card: Extract<Card, { kind: "code" 
         <section className="rounded-lg border border-border bg-background/40 p-4"><div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground"><GitPullRequest className="h-4 w-4" /> Pull request</p><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", card.pr.state === "Open" ? "bg-success/15 text-success" : card.pr.state === "Merged" ? "bg-info/15 text-info" : "bg-muted text-muted-foreground")}>{card.pr.state}</span></div><a href={githubPullUrl(card)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-2 font-medium hover:text-info hover:underline">#{card.pr.number} · {card.pr.title}<ExternalLink className="h-3.5 w-3.5 shrink-0" /></a><p className="mt-2 font-mono text-xs"><span className="text-success">+{card.pr.additions}</span> <span className="text-destructive">−{card.pr.deletions}</span></p></section>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg border border-border bg-secondary/60 p-4"><div className="min-w-0"><a href={fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 font-mono text-sm text-info hover:underline"><Github className="h-4 w-4 shrink-0" /><span className="truncate">{card.file}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a><p className="mt-1 text-xs text-muted-foreground">GitHub reference · lines 1–{card.code.split("\n").length} · included with its PR context in chat.</p></div><div className="flex items-center gap-2"><a href={fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground"><Github className="h-3.5 w-3.5" /> View on GitHub</a><span className="rounded bg-success/15 px-2 py-1 font-mono text-xs uppercase text-success">{card.lang}</span><CopyButton value={card.code} label="Copy code" /></div></div>
-      <div className="-mt-5 grid grid-cols-[52px_1fr] overflow-hidden rounded-b-lg border border-t-0 border-border bg-background">
-        <pre aria-hidden className="border-r border-border bg-secondary/60 px-3 py-6 text-right font-mono text-base leading-8 text-muted-foreground">{card.code.split("\n").map((_, index) => `${index + 1}\n`).join("")}</pre>
-        <textarea aria-label="Code editor" spellCheck={false} wrap="off" value={card.code} onChange={(event) => onUpdate({ code: event.target.value })} className="h-[620px] min-h-[55vh] w-full resize-y bg-transparent p-6 font-mono text-base leading-8 text-success outline-none focus:ring-1 focus:ring-ring" />
+      <div className="-mt-5 grid grid-cols-[44px_1fr] overflow-hidden rounded-b-lg border border-t-0 border-border bg-background">
+        <pre aria-hidden className="border-r border-border bg-secondary/60 px-2 py-6 text-right font-mono text-base leading-8 text-muted-foreground">{card.code.split("\n").map((_, index) => `${index + 1}\n`).join("")}</pre>
+        <textarea aria-label="Code editor" spellCheck={false} wrap="off" value={card.code} onChange={(event) => onUpdate({ code: event.target.value })} className="h-[620px] min-h-[55vh] w-full resize-y bg-transparent px-4 py-6 font-mono text-base leading-8 text-success outline-none focus:ring-1 focus:ring-ring" />
       </div>
     </div>
   );
