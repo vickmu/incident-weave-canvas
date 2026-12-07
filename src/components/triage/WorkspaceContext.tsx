@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -9,6 +8,7 @@ import {
 } from "react";
 import { extractTokens, sampleToken } from "@/lib/token-demo";
 import { arrangeBoard } from "@/lib/canvas-layout";
+import { stableBrowserContext } from "@/lib/stable-context";
 import { initialCanvases, type Card, type InvestigationCanvas, type Link } from "@/lib/triage-data";
 
 export interface FetchJob {
@@ -86,7 +86,7 @@ interface WorkspaceValue {
   updateCard: (id: string, patch: Partial<Card>) => void;
 }
 
-const WorkspaceContext = createContext<WorkspaceValue | null>(null);
+const WorkspaceContext = stableBrowserContext<WorkspaceValue | null>("workspace", null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [agentJobs, setAgentJobs] = useState<AgentJob[]>([]);

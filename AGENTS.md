@@ -48,3 +48,4 @@ use the editor.
 - Render PR status and file changes through shared PullRequestCode components using diffLines against a stored base revision; why: canvas and standalone references stay consistent and edits recompute the diff without confusing file changes with repository-wide PR totals.
 - Canvas wheel zoom must leave textareas and data-canvas-scroll regions to native scrolling; why: code changes and editors must scroll independently of the canvas.
 - Keep board grouping and bounds in canvas-layout, initialize demo boards with that layout, and measure card heights for explicit rearrangement; why: cards remain freely draggable while Arrange and Fit restore a readable, non-overlapping overview.
+- Preserve workspace context identity through stableBrowserContext's browser-only symbol registry; why: preview hot updates and lazy route modules must share the existing provider without storing workspace values globally or on the server.
