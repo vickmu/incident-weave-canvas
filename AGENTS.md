@@ -41,3 +41,5 @@ use the editor.
 - Compose chat transcripts and composers with installed AI Elements; why: streaming Markdown, scroll behavior and accessible inputs stay consistent across views.
 - Keep simulated token fetch jobs and concurrent agent activity in WorkspaceProvider, scoped to the originating canvas; why: navigation must not move results into another incident.
 - Use semantic light-panel and dark-frame tokens in the global stylesheet; why: canvas cards and standalone views share one consistent theme.
+
+- Chat threads live in WorkspaceProvider and persist to localStorage (parseSavedChats restores them); why: user chose to keep chats in this browser.

@@ -14,7 +14,7 @@ import {
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolHeader, ToolContent } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
-import { useWorkspace } from "./WorkspaceContext";
+import { useWorkspace, type Agent, type ChatMsg } from "./WorkspaceContext";
 import { extractTokens } from "@/lib/token-demo";
 import {
   Mic,
@@ -32,17 +32,8 @@ import type { Card } from "@/lib/triage-data";
 import { refLabel } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
 
-export type Agent = "Triage" | "Trace" | "Code";
-interface Msg {
-  id: string;
-  role: "user" | "assistant";
-  parts: { type: "text"; text: string }[];
-  refs: string[];
-  agent?: Agent;
-  autoplay?: boolean;
-  fetching?: "running" | "done";
-  running?: boolean;
-}
+export type { Agent };
+type Msg = ChatMsg;
 const textOf = (message: Msg) => message.parts.map((part) => part.text).join("");
 const AGENT_TONE: Record<Agent, string> = {
   Triage: "bg-primary/20 text-primary",
@@ -118,6 +109,8 @@ interface ChatPanelProps {
   emptyMessage?: string;
   placeholder?: string;
   suggestions?: string[];
+  chatId?: string;
+  onChatChange?: (id: string) => void;
 }
 
 export function ChatPanel({
@@ -130,10 +123,20 @@ export function ChatPanel({
   emptyMessage,
   placeholder = "Ask, or paste tokens to add…",
   suggestions = [],
+  chatId,
+  onChatChange,
 }: ChatPanelProps) {
-  const { fetchTokens, activeCanvas, setAgentJob } = useWorkspace();
+  const { fetchTokens, activeCanvas, setAgentJob, chats, createChat, setChatMessages } =
+    useWorkspace();
   const [agent, setAgent] = useState<Agent>(defaultAgent);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [localId, setLocalId] = useState<string | undefined>();
+  const currentId = chatId ?? localId;
+  const canvasChats = chats.filter((chat) => chat.canvasId === activeCanvas.id);
+  const msgs = chats.find((chat) => chat.id === currentId)?.messages ?? [];
+  const openChat = (id: string) => {
+    setLocalId(id);
+    onChatChange?.(id);
+  };
   const [input, setInput] = useState("");
   const [running, setRunning] = useState<Agent[]>([]);
   const busy = running.includes(agent);
@@ -154,6 +157,14 @@ export function ChatPanel({
   const send = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
+    let threadId = currentId;
+    if (!threadId || !chats.some((chat) => chat.id === threadId)) {
+      threadId = createChat();
+      openChat(threadId);
+    }
+    const target = threadId;
+    const setMsgs = (next: Msg[] | ((messages: Msg[]) => Msg[])) =>
+      setChatMessages(target, typeof next === "function" ? next : () => next);
     const refs = pendingRefs;
     const user: Msg = {
       id: crypto.randomUUID(),
@@ -324,11 +335,25 @@ export function ChatPanel({
       <div className="border-b border-border px-4 py-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs font-semibold text-foreground">{title}</span>
+          {canvasChats.length > 0 && (
+            <select
+              aria-label="Switch chat"
+              value={currentId ?? ""}
+              onChange={(event) => openChat(event.target.value)}
+              className="mx-2 min-w-0 flex-1 truncate rounded-full border border-border bg-card px-2 py-1 text-xs"
+            >
+              {!canvasChats.some((chat) => chat.id === currentId) && <option value="">New chat</option>}
+              {canvasChats.map((chat) => (
+                <option key={chat.id} value={chat.id}>
+                  {chat.title}
+                </option>
+              ))}
+            </select>
+          )}
           <Button
             variant="outline"
             size="sm"
-            disabled
-            title="Waiting for the chat history saving choice"
+            onClick={() => openChat(createChat())}
             className="rounded-full"
           >
             <Plus className="h-3 w-3" />

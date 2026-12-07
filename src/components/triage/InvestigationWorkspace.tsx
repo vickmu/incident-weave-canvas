@@ -1,5 +1,6 @@
 import { Loader2, Check } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Canvas } from "./Canvas";
 import { ChatPanel } from "./ChatPanel";
 import { IncidentHeader } from "./IncidentHeader";
@@ -8,8 +9,26 @@ import { useWorkspace } from "./WorkspaceContext";
 import { newCard, type Card, type CardKind } from "@/lib/triage-data";
 
 export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
-  const { activeCanvas, setActiveCards, setActiveLinks, updateCard, fetchJobs, agentJobs } =
-    useWorkspace();
+  const {
+    activeCanvas,
+    setActiveCards,
+    setActiveLinks,
+    updateCard,
+    fetchJobs,
+    agentJobs,
+    chats,
+    createChat,
+    setActiveCanvasId,
+  } = useWorkspace();
+  const navigate = useNavigate();
+  const openChat = (id: string) => void navigate({ to: "/chat/$threadId", params: { threadId: id } });
+  const thread = chats.find((chat) => chat.id === threadId);
+  useEffect(() => {
+    if (thread && thread.canvasId !== activeCanvas.id) setActiveCanvasId(thread.canvasId);
+  }, [thread, activeCanvas.id, setActiveCanvasId]);
+  const canvasChats = chats.filter((chat) => chat.canvasId === activeCanvas.id);
+  const shownChatId =
+    thread && thread.canvasId === activeCanvas.id ? thread.id : threadId ? undefined : canvasChats[0]?.id;
   const [selected, setSelected] = useState<string[]>([]);
   const [pendingRefs, setPendingRefs] = useState<string[]>([]);
   const add = (kind: CardKind, x: number, y: number) => {
@@ -23,7 +42,15 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
   };
   return (
     <div className="workspace-layout app-frame">
-      <WorkspaceSidebar {...(threadId ? { activeChatId: threadId } : {})} />
+      <WorkspaceSidebar
+        chats={canvasChats.map((chat) => ({
+          id: chat.id,
+          title: chat.title,
+          running: chat.messages.some((message) => message.running),
+        }))}
+        {...(shownChatId ? { activeChatId: shownChatId } : {})}
+        onNewChat={() => openChat(createChat())}
+      />
       <section className="canvas-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-card">
         <IncidentHeader />
         <main className="relative min-h-0 flex-1">
@@ -86,6 +113,8 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
           pendingRefs={pendingRefs}
           setPendingRefs={setPendingRefs}
           incident={activeCanvas.name}
+          {...(shownChatId ? { chatId: shownChatId } : {})}
+          onChatChange={openChat}
         />
       </div>
     </div>

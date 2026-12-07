@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { extractTokens, sampleToken } from "@/lib/token-demo";
 import { initialCanvases, type Card, type InvestigationCanvas, type Link } from "@/lib/triage-data";
 
@@ -18,7 +26,49 @@ export interface AgentJob {
   progress: string;
 }
 
+export type Agent = "Triage" | "Trace" | "Code";
+export interface ChatMsg {
+  id: string;
+  role: "user" | "assistant";
+  parts: { type: "text"; text: string }[];
+  refs: string[];
+  agent?: Agent;
+  autoplay?: boolean;
+  fetching?: "running" | "done";
+  running?: boolean;
+}
+export interface ChatThread {
+  id: string;
+  canvasId: string;
+  title: string;
+  messages: ChatMsg[];
+}
+export const CHATS_STORAGE_KEY = "triage-canvas.chats.v1";
+
+/** Restores saved chats, dropping in-flight state that cannot resume after a reload. */
+export function parseSavedChats(raw: string | null): ChatThread[] {
+  if (!raw) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    return (data as ChatThread[])
+      .filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages))
+      .map((chat) => ({
+        ...chat,
+        messages: chat.messages.map((message) => {
+          const { running: _running, autoplay: _autoplay, ...rest } = message;
+          return rest.fetching === "running" ? { ...rest, fetching: "done" as const } : rest;
+        }),
+      }));
+  } catch {
+    return [];
+  }
+}
+
 interface WorkspaceValue {
+  chats: ChatThread[];
+  createChat: (canvasId?: string) => string;
+  setChatMessages: (id: string, updater: (messages: ChatMsg[]) => ChatMsg[]) => void;
   agentJobs: AgentJob[];
   setAgentJob: (job: AgentJob) => void;
   fetchJobs: FetchJob[];
@@ -44,6 +94,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         : [...jobs, job],
     );
   }, []);
+  const [chats, setChats] = useState<ChatThread[]>([]);
+  const [chatsLoaded, setChatsLoaded] = useState(false);
+  useEffect(() => {
+    setChats(parseSavedChats(window.localStorage.getItem(CHATS_STORAGE_KEY)));
+    setChatsLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (chatsLoaded) window.localStorage.setItem(CHATS_STORAGE_KEY, JSON.stringify(chats));
+  }, [chats, chatsLoaded]);
   const [fetchJobs, setFetchJobs] = useState<FetchJob[]>([]);
   const [canvases, setCanvases] = useState<InvestigationCanvas[]>(initialCanvases);
   const [activeCanvasId, setActiveCanvasId] = useState(initialCanvases[0]?.id ?? "");
@@ -59,6 +118,37 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       );
     },
     [activeCanvasId],
+  );
+
+  const createChat = useCallback(
+    (canvasId?: string) => {
+      const id = `chat-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+      const target = canvasId ?? activeCanvasId;
+      setChats((current) => [...current, { id, canvasId: target, title: "New chat", messages: [] }]);
+      return id;
+    },
+    [activeCanvasId],
+  );
+
+  const setChatMessages = useCallback(
+    (id: string, updater: (messages: ChatMsg[]) => ChatMsg[]) => {
+      setChats((current) =>
+        current.map((chat) => {
+          if (chat.id !== id) return chat;
+          const messages = updater(chat.messages);
+          const first = messages.find((message) => message.role === "user");
+          const title =
+            chat.title === "New chat" && first
+              ? first.parts
+                  .map((part) => part.text)
+                  .join("")
+                  .slice(0, 48)
+              : chat.title;
+          return { ...chat, title, messages };
+        }),
+      );
+    },
+    [],
   );
 
   const createCanvas = useCallback(() => {
@@ -145,6 +235,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
+      chats,
+      createChat,
+      setChatMessages,
       agentJobs,
       setAgentJob,
       fetchJobs,
@@ -159,6 +252,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       updateCard,
     }),
     [
+      chats,
+      createChat,
+      setChatMessages,
       agentJobs,
       setAgentJob,
       fetchJobs,

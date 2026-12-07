@@ -146,7 +146,7 @@ export function WorkspaceSidebar({
         variant="ghost"
         onClick={onNewChat}
         disabled={!onNewChat}
-        title={onNewChat ? "Create a conversation" : "Waiting for the chat history saving choice"}
+        title="Create a conversation"
         className="justify-start px-2 text-xs text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-primary"
       >
         <Plus className="h-3 w-3" />
