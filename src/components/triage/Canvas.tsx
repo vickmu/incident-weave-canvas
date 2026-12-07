@@ -18,6 +18,9 @@ import {
   ChevronUp,
   LayoutDashboard,
   Scan,
+  ListTodo,
+  Pin,
+  BookOpen,
 } from "lucide-react";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { Card, CardKind, Link } from "@/lib/triage-data";
@@ -37,6 +40,9 @@ export const KIND_ICON: Record<CardKind, typeof Bell> = {
   code: Github,
   compare: GitCompare,
   note: FileText,
+  actions: ListTodo,
+  hypothesis: Pin,
+  runbook: BookOpen,
 };
 const CARD_W = 320;
 const CODE_CARD_W = 600;
@@ -53,6 +59,7 @@ interface Props {
   onRemove: (id: string) => void;
   onReference: () => void;
   onArrange: (cards: Card[]) => void;
+  onCreateTasks: () => void;
   loadingTokens?: string[];
 }
 
@@ -67,6 +74,7 @@ export function Canvas({
   onRemove,
   onReference,
   onArrange,
+  onCreateTasks,
   loadingTokens = [],
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -454,12 +462,23 @@ export function Canvas({
         </div>
       )}
       {selected.length > 0 && (
-        <Button
-          onClick={onReference}
-          className="absolute bottom-24 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xl"
-        >
-          <MessageSquarePlus className="h-4 w-4" /> {selected.length} selected · Reference in chat
-        </Button>
+        <div className="absolute bottom-24 left-1/2 flex max-w-[95%] -translate-x-1/2 flex-wrap justify-center gap-2">
+          <Button
+            onClick={onCreateTasks}
+            variant="outline"
+            className="rounded-full bg-card"
+            title="Turn selected findings into tasks"
+          >
+            <ListTodo />
+            Create tasks
+          </Button>
+          <Button
+            onClick={onReference}
+            className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xl"
+          >
+            <MessageSquarePlus className="h-4 w-4" /> {selected.length} selected · Reference in chat
+          </Button>
+        </div>
       )}
       <div
         className="dock absolute bottom-4 left-1/2 flex max-w-[95%] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-card p-2"
@@ -476,6 +495,9 @@ export function Canvas({
             "code",
             "compare",
             "note",
+            "actions",
+            "hypothesis",
+            "runbook",
           ] as CardKind[]
         ).map((kind) => {
           const Icon = KIND_ICON[kind];
@@ -489,6 +511,9 @@ export function Canvas({
             code: "Code",
             compare: "Compare",
             note: "Note",
+            actions: "Actions",
+            hypothesis: "Hypothesis",
+            runbook: "Runbook",
           }[kind];
           return (
             <Button

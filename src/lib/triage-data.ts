@@ -1,5 +1,5 @@
 export type CardKind =
-  "jira" | "token" | "corr" | "pagerduty" | "graph" | "fpti" | "code" | "compare" | "note";
+  "jira" | "token" | "corr" | "pagerduty" | "graph" | "fpti" | "code" | "compare" | "note" | "actions" | "hypothesis" | "runbook";
 export type ChartType = "area" | "line" | "bar" | "dotted";
 
 export interface CardBase {
@@ -77,6 +77,29 @@ export interface NoteCard extends CardBase {
   author: string;
   updated: string;
 }
+export interface ActionItem {
+  id: string;
+  text: string;
+  owner: string;
+  status: "To do" | "In progress" | "Done";
+  sourceIds: string[];
+}
+export interface ActionsCard extends CardBase {
+  kind: "actions";
+  items: ActionItem[];
+}
+export interface HypothesisCard extends CardBase {
+  kind: "hypothesis";
+  theory: string;
+  state: "Investigating" | "Confirmed" | "Ruled out";
+  evidence: string;
+  sourceIds: string[];
+}
+export interface RunbookCard extends CardBase {
+  kind: "runbook";
+  failure: string;
+  steps: { id: string; text: string; done: boolean }[];
+}
 export type Card =
   | JiraCard
   | TokenCard
@@ -86,7 +109,10 @@ export type Card =
   | FptiCard
   | CodeCard
   | CompareCard
-  | NoteCard;
+  | NoteCard
+  | ActionsCard
+  | HypothesisCard
+  | RunbookCard;
 export interface Link {
   from: string;
   to: string;
@@ -117,6 +143,7 @@ export const CARD_KINDS: CardKind[] = [
   "code",
   "compare",
   "note",
+  "actions", "hypothesis", "runbook",
 ];
 export function isCardKind(value: string): value is CardKind {
   return CARD_KINDS.includes(value as CardKind);
@@ -132,6 +159,9 @@ export const KIND_LABEL: Record<CardKind, string> = {
   code: "Code",
   compare: "Comparison",
   note: "Markdown note",
+  actions: "Action items",
+  hypothesis: "Pinned hypothesis",
+  runbook: "Runbook",
 };
 
 export function refLabel(c: Card): string {
@@ -195,6 +225,17 @@ const TRIAGE_NOTE_MD = `**Symptom:** duplicate auth holds when \`acquirer-eu\` t
 3. Re-check FPTI conversion once the fix ships`;
 
 export const initialCards: Card[] = [
+  { id: "c13", kind: "actions", x: 1560, y: 40, title: "Incident follow-up", items: [
+    { id: "a1", text: "Review capture idempotency fix", owner: "M. Okafor", status: "In progress", sourceIds: ["c8"] },
+    { id: "a2", text: "Validate conversion after mitigation", owner: "S. Lindqvist", status: "To do", sourceIds: ["c7"] },
+  ] },
+  { id: "c14", kind: "hypothesis", x: 1560, y: 420, title: "Retry amplification", theory: "Acquirer timeouts trigger retries without a stable idempotency key.", state: "Investigating", evidence: "Capture timeout and retry metrics rise together; verify against the deployed revision.", sourceIds: ["c5", "c8"] },
+  { id: "c15", kind: "runbook", x: 1560, y: 800, title: "Capture timeout response", failure: "Checkout capture timeouts", steps: [
+    { id: "r1", text: "Check acquirer latency and checkout error rate", done: true },
+    { id: "r2", text: "Compare failing tokens with correlation traces", done: false },
+    { id: "r3", text: "Review retry limits and idempotency keys", done: false },
+    { id: "r4", text: "Validate mitigation against conversion and duplicate holds", done: false },
+  ] },
   {
     id: "c1",
     kind: "pagerduty",
@@ -495,6 +536,17 @@ export function newCard(kind: CardKind, x: number, y: number): Card {
   const id = `c${++n}-${Date.now().toString(36)}`;
   const base = { id, x, y };
   switch (kind) {
+    case "actions":
+      return { ...base, kind, title: "Action items", items: [] };
+    case "hypothesis":
+      return { ...base, kind, title: "Pinned hypothesis", theory: "", state: "Investigating", evidence: "", sourceIds: [] };
+    case "runbook":
+      return { ...base, kind, title: "Capture timeout response", failure: "Checkout capture timeouts", steps: [
+        { id: "check-metrics", text: "Check acquirer latency and checkout error rate", done: false },
+        { id: "trace-tokens", text: "Compare failing tokens with correlation traces", done: false },
+        { id: "review-retries", text: "Review retry limits and idempotency keys", done: false },
+        { id: "validate", text: "Validate mitigation against conversion and duplicate holds", done: false },
+      ] };
     case "jira":
       return {
         ...base,

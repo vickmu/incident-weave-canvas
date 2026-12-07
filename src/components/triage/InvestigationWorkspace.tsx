@@ -7,6 +7,9 @@ import { IncidentHeader } from "./IncidentHeader";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { useWorkspace } from "./WorkspaceContext";
 import { newCard, type Card, type CardKind } from "@/lib/triage-data";
+import { taskFromFinding } from "@/lib/postmortem";
+import { PostmortemExport } from "./PostmortemExport";
+import { arrangeBoard } from "@/lib/canvas-layout";
 
 export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
   const {
@@ -60,6 +63,7 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
       <section className="canvas-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-card">
         <IncidentHeader />
         <main className="relative min-h-0 flex-1">
+          <div className="absolute right-4 bottom-24 z-10"><PostmortemExport /></div>
           <Canvas
             key={activeCanvas.id}
             loadingTokens={fetchJobs
@@ -72,6 +76,14 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
             onMove={(id, x, y) => updateCard(id, { x, y })}
             onUpdate={updateCard}
             onArrange={(cards) => setActiveCards(() => cards)}
+            onCreateTasks={() => {
+              const findings = activeCanvas.cards.filter((card) => selected.includes(card.id));
+              if (!findings.length) return;
+              const actions = newCard("actions", 1560, 40);
+              if (actions.kind !== "actions") return;
+              setActiveCards((cards) => arrangeBoard([...cards, { ...actions, title: "Actions from findings", items: findings.map(taskFromFinding) }]));
+              setSelected([actions.id]);
+            }}
             onDrop={add}
             onRemove={(id) => {
               setActiveCards((cards) => cards.filter((card) => card.id !== id));

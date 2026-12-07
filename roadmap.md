@@ -15,3 +15,6 @@
 - [x] Restore scrolling inside GitHub code cards without zooming the canvas
 - [x] Organize both demo boards into spaced investigation groups
 - [x] Add arrange and fit controls; verify cards remain draggable
+- [x] Add owned action items, pinned hypothesis states, and checkable runbook cards
+- [x] Export a postmortem from the active canvas and its chats
+- [x] Verify editing, finding-to-task creation, standalone views, and export

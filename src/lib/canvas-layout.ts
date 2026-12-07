@@ -13,6 +13,9 @@ const DEFAULT_HEIGHT: Record<CardKind, number> = {
   code: 410,
   compare: 210,
   note: 330,
+  actions: 520,
+  hypothesis: 440,
+  runbook: 520,
 };
 
 export function cardHeight(card: Card, heights: Record<string, number> = {}) {
@@ -57,6 +60,15 @@ export function arrangeBoard(cards: Card[], heights: Record<string, number> = {}
       positions.set(card.id, { x: 800, y: chartY });
       chartY += cardHeight(card, heights) + CARD_GAP;
     });
+  let followUpY = 40;
+  for (const kind of ["hypothesis", "actions", "runbook"] as const) {
+    cards
+      .filter((card) => card.kind === kind)
+      .forEach((card) => {
+        positions.set(card.id, { x: 1560, y: followUpY });
+        followUpY += cardHeight(card, heights) + CARD_GAP;
+      });
+  }
   return cards.map((card) => ({ ...card, ...positions.get(card.id) }));
 }
 

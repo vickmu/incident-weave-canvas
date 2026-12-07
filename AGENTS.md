@@ -49,3 +49,4 @@ use the editor.
 - Canvas wheel zoom must leave textareas and data-canvas-scroll regions to native scrolling; why: code changes and editors must scroll independently of the canvas.
 - Keep board grouping and bounds in canvas-layout, initialize demo boards with that layout, and measure card heights for explicit rearrangement; why: cards remain freely draggable while Arrange and Fit restore a readable, non-overlapping overview.
 - Preserve workspace context identity through stableBrowserContext's browser-only symbol registry; why: preview hot updates and lazy route modules must share the existing provider without storing workspace values globally or on the server.
+- Follow-through cards use shared editable controls on canvas and standalone pages; postmortem generation is deterministic in postmortem.ts and scopes transcripts to the active canvas; why: tasks retain their source findings and exports never invent confirmed causes or mix incidents.

@@ -29,6 +29,7 @@ const DEFAULT_AGENT: Record<CardKind, Agent> = {
   code: "Code",
   compare: "Triage",
   note: "Triage",
+  actions: "Triage", hypothesis: "Triage", runbook: "Triage",
 };
 const SUGGESTIONS: Record<CardKind, string[]> = {
   jira: [
@@ -43,6 +44,9 @@ const SUGGESTIONS: Record<CardKind, string[]> = {
   code: ["Explain the bug in this code", "Propose a safer capture retry implementation"],
   compare: ["Compare these two items", "What do these items suggest about the root cause?"],
   note: ["Summarize this note for the incident channel", "Turn this note into action items"],
+  actions: ["Review these tasks for missing owners", "Prioritize these incident actions"],
+  hypothesis: ["What evidence would confirm this hypothesis?", "What checks would rule out this theory?"],
+  runbook: ["Which runbook step should we check next?", "Review these mitigation steps"],
 };
 
 export const Route = createFileRoute("/views/$kind")({

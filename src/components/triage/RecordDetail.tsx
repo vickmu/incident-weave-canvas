@@ -133,6 +133,7 @@ export function RecordDetail({ card, cards, onUpdate }: { card: Card; cards: Car
       {card.kind === "code" && <CodeReference card={card} onUpdate={update} />}
 
       {card.kind === "note" && <NoteDetail card={card} onUpdate={update} />}
+      {(card.kind === "actions" || card.kind === "hypothesis" || card.kind === "runbook") && <div className="max-w-2xl"><CardBody card={card} all={cards} update={update} /></div>}
 
       {card.kind === "compare" && (
         <Comparison card={card} cards={cards} onUpdate={onUpdate} />
