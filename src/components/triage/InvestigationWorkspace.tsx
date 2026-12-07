@@ -21,16 +21,22 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
     setActiveCanvasId,
   } = useWorkspace();
   const navigate = useNavigate();
-  const openChat = (id: string) => void navigate({ to: "/chat/$threadId", params: { threadId: id } });
+  const openChat = (id: string) =>
+    void navigate({ to: "/chat/$threadId", params: { threadId: id } });
   const thread = chats.find((chat) => chat.id === threadId);
   useEffect(() => {
     if (thread && thread.canvasId !== activeCanvas.id) setActiveCanvasId(thread.canvasId);
   }, [thread, activeCanvas.id, setActiveCanvasId]);
   const canvasChats = chats.filter((chat) => chat.canvasId === activeCanvas.id);
   const shownChatId =
-    thread && thread.canvasId === activeCanvas.id ? thread.id : threadId ? undefined : canvasChats[0]?.id;
+    thread && thread.canvasId === activeCanvas.id
+      ? thread.id
+      : threadId
+        ? undefined
+        : canvasChats[0]?.id;
   const [selected, setSelected] = useState<string[]>([]);
   const [pendingRefs, setPendingRefs] = useState<string[]>([]);
+  const [chatCollapsed, setChatCollapsed] = useState(false);
   const add = (kind: CardKind, x: number, y: number) => {
     const card = newCard(kind, x, y);
     const [from, rightId] = selected;
@@ -41,7 +47,7 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
     setSelected([card.id]);
   };
   return (
-    <div className="workspace-layout app-frame">
+    <div className={`workspace-layout app-frame${chatCollapsed ? " chat-collapsed" : ""}`}>
       <WorkspaceSidebar
         chats={canvasChats.map((chat) => ({
           id: chat.id,
@@ -72,6 +78,7 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
               setSelected((ids) => ids.filter((item) => item !== id));
             }}
             onReference={() => {
+              setChatCollapsed(false);
               setPendingRefs([...new Set([...pendingRefs, ...selected])]);
               setSelected([]);
             }}
@@ -109,6 +116,8 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
       </section>
       <div className="agent-panel">
         <ChatPanel
+          collapsed={chatCollapsed}
+          onToggleCollapse={() => setChatCollapsed((value) => !value)}
           cards={activeCanvas.cards}
           pendingRefs={pendingRefs}
           setPendingRefs={setPendingRefs}

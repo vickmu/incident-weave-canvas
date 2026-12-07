@@ -6,3 +6,5 @@
 - [x] Simulated token fetching, loading cards, expandable token group
 - [x] Preserve component views, Markdown, code, graphs, text and voice
 - [x] Verify central workflows and save changes
+- [x] Collapsible right chat across canvas and standalone views
+- [x] Replace agent header buttons with recent-chats icon and verify chat switching

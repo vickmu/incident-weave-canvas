@@ -43,3 +43,4 @@ use the editor.
 - Use semantic light-panel and dark-frame tokens in the global stylesheet; why: canvas cards and standalone views share one consistent theme.
 
 - Chat threads live in WorkspaceProvider and persist to localStorage (parseSavedChats restores them); why: user chose to keep chats in this browser.
+- Chat collapse is controlled by each page while ChatPanel stays mounted; why: drafts and running replies survive hiding the panel.

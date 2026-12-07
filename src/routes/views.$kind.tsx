@@ -77,6 +77,7 @@ function ComponentView() {
   const { card: requestedCard } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { activeCanvas, setActiveCards, updateCard } = useWorkspace();
+  const [chatCollapsed, setChatCollapsed] = useState(false);
   if (!isCardKind(rawKind)) return null;
   const kind = rawKind;
   const records = activeCanvas.cards.filter((card) => card.kind === kind);
@@ -178,8 +179,15 @@ function ComponentView() {
             </div>
           )}
         </main>
-        <div className="w-[340px] max-md:w-full max-md:h-[470px] shrink-0">
+        <div
+          className={cn(
+            "shrink-0 max-md:w-full",
+            chatCollapsed ? "w-14 max-md:h-14" : "w-[340px] max-md:h-[470px]",
+          )}
+        >
           <StandaloneChat
+            collapsed={chatCollapsed}
+            onToggleCollapse={() => setChatCollapsed((value) => !value)}
             key={`${activeCanvas.id}-${selected?.id ?? kind}`}
             card={selected}
             cards={activeCanvas.cards}
@@ -197,15 +205,21 @@ function StandaloneChat({
   cards,
   kind,
   incident,
+  collapsed,
+  onToggleCollapse,
 }: {
   card: Card | undefined;
   cards: Card[];
   kind: CardKind;
   incident: string;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }) {
   const [pendingRefs, setPendingRefs] = useState<string[]>(card ? [card.id] : []);
   return (
     <ChatPanel
+      collapsed={collapsed}
+      onToggleCollapse={onToggleCollapse}
       cards={cards}
       pendingRefs={pendingRefs}
       setPendingRefs={setPendingRefs}

@@ -14,6 +14,13 @@ import {
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolHeader, ToolContent } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { useWorkspace, type Agent, type ChatMsg } from "./WorkspaceContext";
 import { extractTokens } from "@/lib/token-demo";
 import {
@@ -27,6 +34,9 @@ import {
   Volume2,
   VolumeX,
   Plus,
+  History,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
 import type { Card } from "@/lib/triage-data";
 import { refLabel } from "@/lib/triage-data";
@@ -35,11 +45,6 @@ import { cn } from "@/lib/utils";
 export type { Agent };
 type Msg = ChatMsg;
 const textOf = (message: Msg) => message.parts.map((part) => part.text).join("");
-const AGENT_TONE: Record<Agent, string> = {
-  Triage: "bg-primary/20 text-primary",
-  Trace: "bg-info/20 text-info",
-  Code: "bg-success/20 text-success",
-};
 
 function AudioButton({ text }: { text: string }) {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
@@ -111,6 +116,8 @@ interface ChatPanelProps {
   suggestions?: string[];
   chatId?: string;
   onChatChange?: (id: string) => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export function ChatPanel({
@@ -125,6 +132,8 @@ export function ChatPanel({
   suggestions = [],
   chatId,
   onChatChange,
+  collapsed = false,
+  onToggleCollapse,
 }: ChatPanelProps) {
   const { fetchTokens, activeCanvas, setAgentJob, chats, createChat, setChatMessages } =
     useWorkspace();
@@ -136,6 +145,7 @@ export function ChatPanel({
   const openChat = (id: string) => {
     setLocalId(id);
     onChatChange?.(id);
+    if (collapsed) onToggleCollapse?.();
   };
   const [input, setInput] = useState("");
   const [running, setRunning] = useState<Agent[]>([]);
@@ -327,67 +337,92 @@ export function ChatPanel({
     }
   };
 
+  const recents = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Recent chats" title="Recent chats">
+          <History className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]">
+        <DropdownMenuLabel>Recent chats</DropdownMenuLabel>
+        {canvasChats.length === 0 && <DropdownMenuItem disabled>No recent chats</DropdownMenuItem>}
+        {[...canvasChats].reverse().map((chat) => (
+          <DropdownMenuItem key={chat.id} onSelect={() => openChat(chat.id)}>
+            <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+            {chat.messages.some((message) => message.running) && (
+              <Loader2 className="h-3 w-3 animate-spin text-info" />
+            )}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  if (collapsed)
+    return (
+      <aside
+        aria-label={`${title} collapsed`}
+        className="flex h-full items-center gap-2 border-l border-border bg-card p-2 md:flex-col"
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleCollapse}
+          aria-label="Expand chat"
+          title="Expand chat"
+          aria-expanded={false}
+        >
+          <PanelRightOpen className="h-4 w-4" />
+        </Button>
+        {recents}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => openChat(createChat())}
+          aria-label="New chat"
+          title="New chat"
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
+      </aside>
+    );
+
   return (
     <aside
       aria-label={title}
       className="flex h-full w-full shrink-0 flex-col border-l border-border bg-card"
     >
       <div className="border-b border-border px-4 py-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-semibold text-foreground">{title}</span>
-          {canvasChats.length > 0 && (
-            <select
-              aria-label="Switch chat"
-              value={currentId ?? ""}
-              onChange={(event) => openChat(event.target.value)}
-              className="mx-2 min-w-0 flex-1 truncate rounded-full border border-border bg-card px-2 py-1 text-xs"
-            >
-              {!canvasChats.some((chat) => chat.id === currentId) && <option value="">New chat</option>}
-              {canvasChats.map((chat) => (
-                <option key={chat.id} value={chat.id}>
-                  {chat.title}
-                </option>
-              ))}
-            </select>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => openChat(createChat())}
-            className="rounded-full"
-          >
-            <Plus className="h-3 w-3" />
-            New chat
-          </Button>
-        </div>
         <div className="flex items-center gap-1">
-          {(["Triage", "Trace", "Code"] as Agent[]).map((item) => (
-            <Button
-              key={item}
-              variant="ghost"
-              onClick={() => setAgent(item)}
-              aria-pressed={agent === item}
-              className={cn(
-                "rounded-full px-2.5 py-1 text-xs font-semibold transition",
-                agent === item
-                  ? AGENT_TONE[item] + " ring-1 ring-current"
-                  : "bg-secondary text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {running.includes(item) && <Loader2 className="h-3 w-3 animate-spin" />}
-              {item}
-            </Button>
-          ))}
+          <span
+            className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground"
+            title={chats.find((chat) => chat.id === currentId)?.title ?? title}
+          >
+            {chats.find((chat) => chat.id === currentId)?.title ?? title}
+          </span>
+          {recents}
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setVoiceOut(!voiceOut)}
-            aria-label={voiceOut ? "Turn off spoken replies" : "Turn on spoken replies"}
-            title="Spoken replies"
-            className={cn("rounded p-1", voiceOut ? "text-primary" : "text-muted-foreground")}
+            onClick={() => openChat(createChat())}
+            aria-label="New chat"
+            title="New chat"
           >
-            {voiceOut ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            <Plus className="h-3 w-3" />
           </Button>
+          {onToggleCollapse && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              aria-label="Collapse chat"
+              title="Collapse chat"
+              aria-expanded={true}
+            >
+              <PanelRightClose className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
       <Conversation className="min-h-0">
@@ -542,9 +577,33 @@ export function ChatPanel({
                 <Mic />
               )}
             </Button>
-            <span className="mr-auto rounded-full bg-accent px-2 py-1 text-[11px] text-info">
-              @{agent.toLowerCase()}
-            </span>
+            <select
+              aria-label="Agent"
+              value={agent}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "Triage" || value === "Trace" || value === "Code") setAgent(value);
+              }}
+              className="mr-auto min-w-0 rounded-full border border-border bg-card px-2 py-1 text-xs text-muted-foreground"
+            >
+              {(["Triage", "Trace", "Code"] as Agent[]).map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                  {running.includes(item) ? " · Running" : ""}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setVoiceOut(!voiceOut)}
+              aria-label={voiceOut ? "Turn off spoken replies" : "Turn on spoken replies"}
+              title="Spoken replies"
+              className={voiceOut ? "text-primary" : "text-muted-foreground"}
+            >
+              {voiceOut ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </Button>
             <PromptInputSubmit
               aria-label="Send"
               status={busy ? "submitted" : "ready"}
