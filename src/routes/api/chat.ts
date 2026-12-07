@@ -5,6 +5,7 @@ import { AGENTS } from "@/lib/ai.server";
 
 const Body = z.object({
   agent: z.enum(["Triage", "Trace", "Code"]),
+  incident: z.string().max(160).optional(),
   context: z.string().max(40000),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(20000) })).min(1).max(60),
 });
@@ -15,14 +16,14 @@ export const Route = createFileRoute("/api/chat")({
       POST: async ({ request }) => {
         const parsed = Body.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("Bad request", { status: 400 });
-        const { agent, context, messages } = parsed.data;
+        const { agent, incident, context, messages } = parsed.data;
         const enc = new TextEncoder();
         const stream = new ReadableStream<Uint8Array>({
           async start(ctrl) {
             try {
               const s = await streamResponse({
                 model: "openai/gpt-6-astra",
-                instructions: `${AGENTS[agent]}\nIncident: INC-4821 Checkout failures EU.\nThe user referenced these canvas items (JSON):\n${context || "(none)"}`,
+                instructions: `${AGENTS[agent]}\nIncident: ${incident || "INC-4821 · Checkout failures EU"}.\nThe user referenced these canvas items (JSON):\n${context || "(none)"}`,
                 input: messages.map((m) => ({ role: m.role, content: m.content })),
               });
               for await (const ev of s) {

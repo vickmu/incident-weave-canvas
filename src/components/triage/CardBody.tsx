@@ -1,18 +1,24 @@
-import type { Card, JiraCard } from "@/lib/triage-data";
+import type { Card, ChartType, JiraCard } from "@/lib/triage-data";
 import { KIND_LABEL, refLabel } from "@/lib/triage-data";
 import { cn } from "@/lib/utils";
 
 const JIRA_FLOW: JiraCard["status"][] = ["To Do", "In Progress", "In Review", "Done"];
 
-export function Sparkline({ series, threshold, w = 240, h = 70 }: { series: number[]; threshold: number; w?: number; h?: number }) {
-  const max = Math.max(...series, threshold) * 1.1;
-  const pts = series.map((v, i) => `${(i / (series.length - 1)) * w},${h - (v / max) * h}`).join(" ");
+export function Sparkline({ series, threshold, w = 240, h = 70, variant = "area" }: { series: number[]; threshold: number; w?: number; h?: number; variant?: ChartType }) {
+  const max = Math.max(...series, threshold, 1) * 1.1;
+  const pts = series.map((v, i) => `${(i / Math.max(1, series.length - 1)) * w},${h - (v / max) * h}`).join(" ");
   const ty = h - (threshold / max) * h;
+  const barWidth = w / Math.max(1, series.length);
   return (
-    <svg width={w} height={h} className="block" role="img" aria-label="Time series chart">
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block h-auto max-w-full" role="img" aria-label={`${variant} time series chart`} data-chart-type={variant}>
       <line x1={0} x2={w} y1={ty} y2={ty} className="stroke-destructive" strokeDasharray="4 3" strokeWidth={1} />
-      <polyline points={`0,${h} ${pts} ${w},${h}`} className="fill-primary/15" />
-      <polyline points={pts} fill="none" className="stroke-primary" strokeWidth={2} />
+      {variant === "bar" ? series.map((value, index) => {
+        const barHeight = Math.max(1, (value / max) * h);
+        return <rect key={index} x={index * barWidth + 1} y={h - barHeight} width={Math.max(1, barWidth - 2)} height={barHeight} rx={1} className="fill-primary/70" />;
+      }) : <>
+        {variant === "area" && <polyline points={`0,${h} ${pts} ${w},${h}`} className="fill-primary/15" />}
+        <polyline points={pts} fill="none" className="stroke-primary" strokeWidth={variant === "dotted" ? 3 : 2} strokeDasharray={variant === "dotted" ? "1 6" : undefined} strokeLinecap="round" />
+      </>}
     </svg>
   );
 }
@@ -96,8 +102,8 @@ export function CardBody({ card, all, update }: { card: Card; all: Card[]; updat
       return (
         <div className="space-y-1">
           <div className="flex items-baseline justify-between"><p className="font-medium">{card.title}</p><span className="font-mono text-xs text-destructive">{card.series[card.series.length - 1]}{card.unit}</span></div>
-          <p className="font-mono text-[10px] text-muted-foreground">{card.metric} · threshold {card.threshold}{card.unit}</p>
-          <Sparkline series={card.series} threshold={card.threshold} />
+          <p className="font-mono text-[10px] text-muted-foreground">{card.metric} · threshold {card.threshold}{card.unit} · {card.chartType}</p>
+          <Sparkline series={card.series} threshold={card.threshold} variant={card.chartType} />
         </div>
       );
     case "fpti":
@@ -121,6 +127,7 @@ export function CardBody({ card, all, update }: { card: Card; all: Card[]; updat
       return (
         <div className="space-y-1">
           <p className="truncate font-mono text-[10px] text-muted-foreground">{card.file}</p>
+          <p className="truncate font-mono text-[10px] text-info">{card.repo} · PR #{card.pr.number}</p>
           <textarea aria-label="Code" spellCheck={false} value={card.code} onChange={(e) => update({ code: e.target.value })} onPointerDown={(e) => e.stopPropagation()}
             className="h-32 w-full resize-none rounded bg-background p-2 font-mono text-[11px] leading-relaxed text-success outline-hidden focus:ring-1 focus:ring-ring" />
         </div>

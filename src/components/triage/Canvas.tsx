@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, FileCode2, GitCompare, LineChart, Link2, Ticket, CreditCard, Table2, X, Minus, Plus, MessageSquarePlus } from "lucide-react";
+import { Bell, FileCode2, GitCompare, LineChart, Link2, Ticket, CreditCard, Table2, X, Minus, Plus, MessageSquarePlus, Maximize2 } from "lucide-react";
+import { Link as RouterLink } from "@tanstack/react-router";
 import type { Card, CardKind, Link } from "@/lib/triage-data";
 import { KIND_LABEL } from "@/lib/triage-data";
 import { CardBody } from "./CardBody";
@@ -76,7 +77,9 @@ export function Canvas({ cards, links, selected, setSelected, onMove, onUpdate, 
                 onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }}>
                 <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{KIND_LABEL[c.kind]}{c.kind === "pagerduty" ? ` · ${c.time}` : ""}</span>
-                <button aria-label={`Remove ${KIND_LABEL[c.kind]}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onRemove(c.id)} className="ml-auto text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+                <RouterLink to="/views/$kind" params={{ kind: c.kind }} search={{ card: c.id }} aria-label={`Open ${KIND_LABEL[c.kind]} in full view`} title="Open full view"
+                  onPointerDown={(e) => e.stopPropagation()} className="ml-auto text-muted-foreground hover:text-primary"><Maximize2 className="h-3.5 w-3.5" /></RouterLink>
+                <button aria-label={`Remove ${KIND_LABEL[c.kind]}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onRemove(c.id)} className="text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
               </div>
               <div className="p-3" onPointerDown={(e) => { e.stopPropagation(); if (!isSel) setSelected(e.shiftKey ? [...selected, c.id] : [c.id]); }}>
                 <CardBody card={c} all={cards} update={(p) => onUpdate(c.id, p)} />
