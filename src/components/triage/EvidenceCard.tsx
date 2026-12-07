@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Play, RotateCw } from "lucide-react";
+import { BarChart3, ExternalLink, Play, RotateCw, Table2 } from "lucide-react";
+import { SourceLogo } from "./BrandLogos";
+import { PageOnCall } from "./PageOnCall";
+import { chartableColumns, chartSeries } from "@/lib/query-chart";
 import type { AlertCard, Card, LogsCard, MessageCard, QueryCard } from "@/lib/triage-data";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,7 +26,7 @@ function Alert({ card, update }: { card: AlertCard; update: Props["update"] }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Pill danger={firing}>{firing ? "FIRING" : "RECOVERED"}</Pill>
-        <span className="text-xs text-muted-foreground">{card.source}</span>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><SourceLogo source={card.source} className="size-3.5" />{card.source}</span>
         <Button size="xs" variant="outline" className="ml-auto" onClick={() => update(firing ? { state: "Recovered", stopped: clock() } : { state: "Firing", stopped: "" } as Partial<AlertCard>)}>
           {firing ? "Mark recovered" : "Reopen"}
         </Button>
@@ -37,6 +40,7 @@ function Alert({ card, update }: { card: AlertCard; update: Props["update"] }) {
         <span>Started <b className="font-mono">{card.started}</b></span>
         <span>{card.stopped ? <>Stopped <b className="font-mono">{card.stopped}</b></> : <span className="text-destructive">Still firing</span>}</span>
       </div>
+      {firing && <PageOnCall service="acquirer-eu" pagedAt={card.pagedAt} onPage={(pagedAt) => update({ pagedAt } as Partial<AlertCard>)} />}
       <pre data-canvas-scroll className="max-h-20 overflow-auto whitespace-pre-wrap rounded-md bg-secondary p-2 font-mono text-[10px] text-muted-foreground">{card.monitor}</pre>
     </div>
   );
@@ -44,6 +48,12 @@ function Alert({ card, update }: { card: AlertCard; update: Props["update"] }) {
 
 function Query({ card, update }: { card: QueryCard; update: Props["update"] }) {
   const [running, setRunning] = useState(false);
+  const [view, setView] = useState<"table" | "chart">("table");
+  const numeric = chartableColumns(card.columns, card.rows);
+  const [metric, setMetric] = useState(numeric[0] ?? "");
+  const activeMetric = numeric.includes(metric) ? metric : (numeric[0] ?? "");
+  const bars = activeMetric ? chartSeries(card.columns, card.rows, activeMetric) : [];
+  const peak = Math.max(1, ...bars.map((bar) => bar.value));
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const rerun = () => {
@@ -63,12 +73,34 @@ function Query({ card, update }: { card: QueryCard; update: Props["update"] }) {
         </Button>
       </div>
       <textarea aria-label="Query" spellCheck={false} className={cn(field, "h-24 resize-y font-mono text-[11px]")} value={card.query} onChange={(e) => update({ query: e.target.value } as Partial<QueryCard>)} />
+      <div className="flex items-center gap-1">
+        <Button size="xs" variant={view === "table" ? "secondary" : "ghost"} aria-pressed={view === "table"} onClick={() => setView("table")}><Table2 /> Table</Button>
+        <Button size="xs" variant={view === "chart" ? "secondary" : "ghost"} aria-pressed={view === "chart"} disabled={!numeric.length} onClick={() => setView("chart")}><BarChart3 /> Diagram</Button>
+        {view === "chart" && numeric.length > 1 && (
+          <select aria-label="Diagram metric" className="ml-auto rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[11px]" value={activeMetric} onChange={(e) => setMetric(e.target.value)}>
+            {numeric.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        )}
+      </div>
+      {view === "chart" ? (
+        <figure aria-label={`${activeMetric} by ${card.columns[0] ?? "row"}`} className={cn("space-y-1.5 rounded-md border border-border p-2", running && "opacity-50")}>
+          {bars.map((bar) => (
+            <div key={bar.label} className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2 text-[11px]">
+              <span className="truncate">{bar.label}</span>
+              <span className="h-3 rounded-sm bg-secondary"><span className="block h-full rounded-sm bg-chart-1" style={{ width: `${(bar.value / peak) * 100}%` }} /></span>
+              <span className="font-mono">{bar.display}</span>
+            </div>
+          ))}
+          <figcaption className="pt-1 text-[10px] text-muted-foreground">{activeMetric} by {card.columns[0]}</figcaption>
+        </figure>
+      ) : (
       <div data-canvas-scroll className={cn("overflow-auto rounded-md border border-border", running && "opacity-50")}>
         <table className="w-full text-xs">
           <thead className="bg-secondary text-left text-muted-foreground"><tr>{card.columns.map((c) => <th key={c} className="px-2 py-1 font-mono font-medium">{c}</th>)}</tr></thead>
           <tbody>{card.rows.map((row, i) => <tr key={i} className="border-t border-border">{row.map((v, j) => <td key={j} className="px-2 py-1 font-mono">{v}</td>)}</tr>)}</tbody>
         </table>
       </div>
+      )}
       <p className="text-[10px] text-muted-foreground">Last run {card.lastRun} · {card.runs} {card.runs === 1 ? "run" : "runs"} · demo results</p>
     </div>
   );

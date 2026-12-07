@@ -75,6 +75,7 @@ export function canvasPostmortem(canvas: InvestigationCanvas, chats: ChatThread[
       case "pagerduty":
         lines.push(
           `${card.service} · ${card.severity} · ${card.resolved ? "Resolved" : card.acked ? "Acknowledged" : "Triggered"} at ${card.time}`,
+          card.pagedAt ? `Paged on-call at ${card.pagedAt}` : "On-call not paged from the canvas",
         );
         break;
       case "token":
@@ -122,7 +123,7 @@ export function canvasPostmortem(canvas: InvestigationCanvas, chats: ChatThread[
         );
         break;
       case "alert":
-        lines.push(`${card.source} · ${card.state} · threshold ${card.threshold}, peak ${card.peak}`, `Started ${card.started}${card.stopped ? `, stopped ${card.stopped}` : ", still firing"}`);
+        lines.push(`${card.source} · ${card.state} · threshold ${card.threshold}, peak ${card.peak}`, `Started ${card.started}${card.stopped ? `, stopped ${card.stopped}` : ", still firing"}`, ...(card.pagedAt ? [`Paged on-call at ${card.pagedAt}`] : []));
         break;
       case "query":
         lines.push(`${card.language} on ${card.source} · last run ${card.lastRun}`, "```", card.query, "```", `| ${card.columns.join(" | ")} |`, ...card.rows.map((row) => `| ${row.join(" | ")} |`));

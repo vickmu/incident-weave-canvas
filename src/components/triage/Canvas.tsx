@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import { PagerDutyLogo } from "./BrandLogos";
 import {
-  Bell,
   Siren,
   Database,
   MessageSquareQuote,
@@ -34,11 +34,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { arrangeBoard, boardBounds } from "@/lib/canvas-layout";
 
-export const KIND_ICON: Record<CardKind, typeof Bell> = {
+export const KIND_ICON: Record<CardKind, ComponentType<{ className?: string }>> = {
   jira: Ticket,
   token: CreditCard,
   corr: Link2,
-  pagerduty: Bell,
+  pagerduty: PagerDutyLogo,
   graph: LineChart,
   fpti: Table2,
   code: Github,

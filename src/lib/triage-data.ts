@@ -36,6 +36,8 @@ export interface PagerCard extends CardBase {
   time: string;
   acked: boolean;
   resolved: boolean;
+  /** Time the on-call responder was paged; empty when nobody has been paged. */
+  pagedAt?: string;
 }
 export interface GraphCard extends CardBase {
   kind: "graph";
@@ -110,6 +112,7 @@ export interface AlertCard extends CardBase {
   started: string;
   stopped: string;
   state: "Firing" | "Recovered";
+  pagedAt?: string;
 }
 export interface QueryCard extends CardBase {
   kind: "query";
@@ -162,6 +165,15 @@ export type Card =
 export interface Link {
   from: string;
   to: string;
+}
+
+/** Demo PagerDuty on-call schedule per service. */
+export const ON_CALL: Record<string, { responder: string; policy: string }> = {
+  "checkout-api": { responder: "Vick Almuallem", policy: "Checkout · Primary" },
+  "acquirer-eu": { responder: "S. Lindqvist", policy: "Payments EU · Primary" },
+};
+export function onCallFor(service: string) {
+  return ON_CALL[service] ?? { responder: "J. Rivera", policy: "Platform · Primary" };
 }
 
 export function githubFileUrl(card: CodeCard): string {

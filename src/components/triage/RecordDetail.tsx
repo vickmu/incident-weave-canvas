@@ -1,3 +1,4 @@
+import { PageOnCall } from "./PageOnCall";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { AlertTriangle, BarChart3, Check, CheckCircle2, Copy, ExternalLink, Eye, FileText, GitBranch, Github, GitPullRequest, Pencil, RefreshCw, XCircle } from "lucide-react";
@@ -117,6 +118,7 @@ export function RecordDetail({ card, cards, onUpdate }: { card: Card; cards: Car
               {card.acked && !card.resolved && <button onClick={() => update({ resolved: true })} className="rounded-md border border-success px-4 py-2 text-sm font-semibold text-success">Resolve incident</button>}
               {card.resolved && <span className="inline-flex items-center gap-2 text-sm text-success"><CheckCircle2 className="h-4 w-4" /> No further action needed</span>}
             </div>
+            {!card.resolved && <div className="mt-4 max-w-md"><PageOnCall large service={card.service} pagedAt={card.pagedAt} onPage={(pagedAt) => update({ pagedAt })} /></div>}
           </section>
         </div>
       )}

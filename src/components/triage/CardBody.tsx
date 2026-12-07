@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { PullRequestChanges, PullRequestCode, PullRequestStatus } from "./PullRequestCode";
 import { FollowThroughCard } from "./FollowThroughCard";
 import { EvidenceCard } from "./EvidenceCard";
+import { PageOnCall } from "./PageOnCall";
 
 const JIRA_FLOW: JiraCard["status"][] = ["To Do", "In Progress", "In Review", "Done"];
 
@@ -216,6 +217,7 @@ export function CardBody({
               )}
             </div>
           </div>
+          {!card.resolved && <PageOnCall service={card.service} pagedAt={card.pagedAt} onPage={(pagedAt) => update({ pagedAt })} />}
         </div>
       );
     case "jira": {
