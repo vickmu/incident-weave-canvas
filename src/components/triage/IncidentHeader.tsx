@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "./WorkspaceContext";
 
 const PEOPLE = [
-  { i: "MO", c: "bg-primary text-primary-foreground" },
+  { i: "VA", c: "bg-primary text-primary-foreground" },
   { i: "SL", c: "bg-info text-primary-foreground" },
   { i: "JR", c: "bg-success text-primary-foreground" },
 ];

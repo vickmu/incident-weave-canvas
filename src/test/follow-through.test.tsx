@@ -72,7 +72,7 @@ describe("Investigation follow-through", () => {
       },
     ];
     const report = canvasPostmortem(original, chats);
-    expect(report).toContain("Owner: M. Okafor");
+    expect(report).toContain("Owner: Vick Almuallem");
     expect(report).toContain("Investigating · Retry amplification");
     expect(report).toContain("[x] Check acquirer latency");
     expect(report).toContain("Latency correlates with retries");

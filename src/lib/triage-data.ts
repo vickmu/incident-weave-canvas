@@ -226,7 +226,7 @@ const TRIAGE_NOTE_MD = `**Symptom:** duplicate auth holds when \`acquirer-eu\` t
 
 export const initialCards: Card[] = [
   { id: "c13", kind: "actions", x: 1560, y: 40, title: "Incident follow-up", items: [
-    { id: "a1", text: "Review capture idempotency fix", owner: "M. Okafor", status: "In progress", sourceIds: ["c8"] },
+    { id: "a1", text: "Review capture idempotency fix", owner: "Vick Almuallem", status: "In progress", sourceIds: ["c8"] },
     { id: "a2", text: "Validate conversion after mitigation", owner: "S. Lindqvist", status: "To do", sourceIds: ["c7"] },
   ] },
   { id: "c14", kind: "hypothesis", x: 1560, y: 420, title: "Retry amplification", theory: "Acquirer timeouts trigger retries without a stable idempotency key.", state: "Investigating", evidence: "Capture timeout and retry metrics rise together; verify against the deployed revision.", sourceIds: ["c5", "c8"] },
@@ -256,7 +256,7 @@ export const initialCards: Card[] = [
     title: "Payment capture timeout",
     key: "PAY-2231",
     status: "In Progress",
-    assignee: "M. Okafor",
+    assignee: "Vick Almuallem",
     priority: "Highest",
     summary:
       "Capture calls to acquirer-eu exceed 3s and are retried, producing duplicate auth holds.",
@@ -343,7 +343,7 @@ export const initialCards: Card[] = [
     x: 660,
     y: 620,
     title: "Capture retry hypothesis",
-    author: "M. Okafor",
+    author: "Vick Almuallem",
     updated: "04:26",
     body: TRIAGE_NOTE_MD,
   },

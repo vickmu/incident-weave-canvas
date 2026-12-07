@@ -163,9 +163,9 @@ export function WorkspaceSidebar({
         </Button>
         <div className="mt-2 flex items-center gap-2 border-t border-sidebar-border px-2 pt-3 text-xs">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-sidebar-accent text-sidebar-primary">
-            MO
+            VA
           </span>
-          <span>M. Okafor</span>
+          <span>Vick Almuallem</span>
         </div>
       </div>
       {settings && (
