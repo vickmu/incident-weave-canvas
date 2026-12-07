@@ -79,3 +79,16 @@ describe("Investigation follow-through", () => {
     expect(report).not.toContain("Private other incident");
   });
 });
+
+describe("evidence cards", () => {
+  it("exports the alert window, query results, pinned message and log lines", () => {
+    const canvas = initialCanvases[0];
+    if (!canvas) throw new Error("Missing canvas");
+    const md = canvasPostmortem(canvas, []);
+    expect(md).toContain("threshold > 5 %, peak 10.2 %");
+    expect(md).toContain("Started 03:52, stopped 04:46");
+    expect(md).toContain("| Zalando DE | 1 284 | 3 012 |");
+    expect(md).toContain("> Zalando is seeing buyers charged twice");
+    expect(md).toContain("ERROR payments-core: Capture failed");
+  });
+});

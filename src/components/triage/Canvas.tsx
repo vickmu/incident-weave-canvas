@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
+  Siren,
+  Database,
+  MessageSquareQuote,
+  ScrollText,
   Github,
   GitCompare,
   LineChart,
@@ -43,6 +47,10 @@ export const KIND_ICON: Record<CardKind, typeof Bell> = {
   actions: ListTodo,
   hypothesis: Pin,
   runbook: BookOpen,
+  alert: Siren,
+  query: Database,
+  message: MessageSquareQuote,
+  logs: ScrollText,
 };
 const CARD_W = 320;
 const CODE_CARD_W = 600;
@@ -498,6 +506,10 @@ export function Canvas({
             "actions",
             "hypothesis",
             "runbook",
+            "alert",
+            "query",
+            "message",
+            "logs",
           ] as CardKind[]
         ).map((kind) => {
           const Icon = KIND_ICON[kind];
@@ -514,6 +526,10 @@ export function Canvas({
             actions: "Actions",
             hypothesis: "Hypothesis",
             runbook: "Runbook",
+            alert: "Monitor",
+            query: "Query",
+            message: "Message",
+            logs: "Logs",
           }[kind];
           return (
             <Button

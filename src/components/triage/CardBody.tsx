@@ -6,6 +6,7 @@ import { githubFileUrl, githubPullUrl, KIND_LABEL, refLabel } from "@/lib/triage
 import { cn } from "@/lib/utils";
 import { PullRequestChanges, PullRequestCode, PullRequestStatus } from "./PullRequestCode";
 import { FollowThroughCard } from "./FollowThroughCard";
+import { EvidenceCard } from "./EvidenceCard";
 
 const JIRA_FLOW: JiraCard["status"][] = ["To Do", "In Progress", "In Review", "Done"];
 
@@ -178,6 +179,11 @@ export function CardBody({
     case "hypothesis":
     case "runbook":
       return <FollowThroughCard key={card.id} card={card} cards={all} update={update} />;
+    case "alert":
+    case "query":
+    case "message":
+    case "logs":
+      return <EvidenceCard card={card} update={update} />;
     case "pagerduty":
       return (
         <div className="space-y-2">

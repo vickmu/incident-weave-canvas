@@ -121,6 +121,18 @@ export function canvasPostmortem(canvas: InvestigationCanvas, chats: ChatThread[
           ...card.steps.map((step) => `- [${step.done ? "x" : " "}] ${step.text}`),
         );
         break;
+      case "alert":
+        lines.push(`${card.source} · ${card.state} · threshold ${card.threshold}, peak ${card.peak}`, `Started ${card.started}${card.stopped ? `, stopped ${card.stopped}` : ", still firing"}`);
+        break;
+      case "query":
+        lines.push(`${card.language} on ${card.source} · last run ${card.lastRun}`, "```", card.query, "```", `| ${card.columns.join(" | ")} |`, ...card.rows.map((row) => `| ${row.join(" | ")} |`));
+        break;
+      case "message":
+        lines.push(`${card.origin} · ${card.channel} · ${card.author} at ${card.sent}`, `> ${card.text}`);
+        break;
+      case "logs":
+        lines.push(`Filter: ${card.filter}`, ...card.lines.map((line) => `- ${line.t} ${line.level} ${line.svc}: ${line.msg}`));
+        break;
       case "compare":
         lines.push(
           `Compared: ${[card.leftId, card.rightId]

@@ -1,5 +1,5 @@
 export type CardKind =
-  "jira" | "token" | "corr" | "pagerduty" | "graph" | "fpti" | "code" | "compare" | "note" | "actions" | "hypothesis" | "runbook";
+  "jira" | "token" | "corr" | "pagerduty" | "graph" | "fpti" | "code" | "compare" | "note" | "actions" | "hypothesis" | "runbook" | "alert" | "query" | "message" | "logs";
 export type ChartType = "area" | "line" | "bar" | "dotted";
 
 export interface CardBase {
@@ -100,7 +100,53 @@ export interface RunbookCard extends CardBase {
   failure: string;
   steps: { id: string; text: string; done: boolean }[];
 }
+export interface AlertCard extends CardBase {
+  kind: "alert";
+  source: "PagerDuty" | "Datadog";
+  monitor: string;
+  condition: string;
+  threshold: string;
+  peak: string;
+  started: string;
+  stopped: string;
+  state: "Firing" | "Recovered";
+}
+export interface QueryCard extends CardBase {
+  kind: "query";
+  language: "SQL" | "Logs";
+  source: string;
+  query: string;
+  columns: string[];
+  rows: string[][];
+  lastRun: string;
+  runs: number;
+}
+export interface MessageCard extends CardBase {
+  kind: "message";
+  origin: "Slack" | "Customer report";
+  channel: string;
+  author: string;
+  sent: string;
+  text: string;
+  link: string;
+}
+export interface LogLine {
+  t: string;
+  level: "ERROR" | "WARN" | "INFO";
+  svc: string;
+  msg: string;
+}
+export interface LogsCard extends CardBase {
+  kind: "logs";
+  filter: string;
+  lines: LogLine[];
+  stack: string;
+}
 export type Card =
+  | AlertCard
+  | QueryCard
+  | MessageCard
+  | LogsCard
   | JiraCard
   | TokenCard
   | CorrCard
@@ -144,6 +190,7 @@ export const CARD_KINDS: CardKind[] = [
   "compare",
   "note",
   "actions", "hypothesis", "runbook",
+  "alert", "query", "message", "logs",
 ];
 export function isCardKind(value: string): value is CardKind {
   return CARD_KINDS.includes(value as CardKind);
@@ -162,6 +209,10 @@ export const KIND_LABEL: Record<CardKind, string> = {
   actions: "Action items",
   hypothesis: "Pinned hypothesis",
   runbook: "Runbook",
+  alert: "Alert",
+  query: "Query result",
+  message: "Message snippet",
+  logs: "Logs and errors",
 };
 
 export function refLabel(c: Card): string {
@@ -224,7 +275,41 @@ const TRIAGE_NOTE_MD = `**Symptom:** duplicate auth holds when \`acquirer-eu\` t
 2. Cap retries at 3 with jittered backoff
 3. Re-check FPTI conversion once the fix ships`;
 
+export const DEMO_ALERT: Omit<AlertCard, "id" | "x" | "y"> = {
+  kind: "alert", title: "acquirer-eu capture errors", source: "Datadog",
+  monitor: "avg(last_5m):sum:acquirer.capture.errors{region:eu} / sum:acquirer.capture.requests{region:eu}",
+  condition: "Error rate above threshold for 5 min", threshold: "> 5 %", peak: "10.2 %",
+  started: "03:52", stopped: "04:46", state: "Recovered",
+};
+export const DEMO_QUERY: Omit<QueryCard, "id" | "x" | "y"> = {
+  kind: "query", title: "Failed captures by merchant", language: "SQL", source: "payments-warehouse",
+  query: "SELECT merchant, COUNT(*) AS failed, ROUND(AVG(latency_ms)) AS avg_ms\nFROM captures\nWHERE region = 'EU' AND status = 'TIMEOUT'\n  AND created_at > now() - interval '1 hour'\nGROUP BY merchant\nORDER BY failed DESC\nLIMIT 4;",
+  columns: ["merchant", "failed", "avg_ms"],
+  rows: [["Zalando DE", "1 284", "3 012"], ["Bol.com NL", "962", "2 948"], ["Fnac FR", "611", "3 105"], ["Allegro PL", "407", "2 877"]],
+  lastRun: "04:31", runs: 1,
+};
+export const DEMO_MESSAGE: Omit<MessageCard, "id" | "x" | "y"> = {
+  kind: "message", title: "Merchant report", origin: "Slack", channel: "#merchant-escalations",
+  author: "Priya Raman (Zalando TAM)", sent: "04:06",
+  text: "Zalando is seeing buyers charged twice after a spinning checkout button. At least 40 support tickets in the last 20 minutes, all EU cards.",
+  link: "https://slack.com/app_redirect?channel=merchant-escalations",
+};
+export const DEMO_LOGS: Omit<LogsCard, "id" | "x" | "y"> = {
+  kind: "logs", title: "payments-core errors", filter: "service:payments-core status:error region:eu",
+  lines: [
+    { t: "04:19:47.990", level: "ERROR", svc: "payments-core", msg: "Capture failed: acquirer-eu timed out after 3000 ms" },
+    { t: "04:19:48.012", level: "WARN", svc: "payments-core", msg: "Retrying capture (attempt 2/5) without idempotency key" },
+    { t: "04:19:51.034", level: "ERROR", svc: "acquirer-eu", msg: "Duplicate authorization hold for auth_9F2KQ" },
+    { t: "04:19:51.101", level: "INFO", svc: "checkout-api", msg: "Returned 502 to client" },
+  ],
+  stack: "java.net.SocketTimeoutException: Read timed out\n  at com.payments.acquirer.AcquirerClient.capture(AcquirerClient.java:88)\n  at com.payments.retry.RetryPolicy.execute(RetryPolicy.java:41)\n  at com.payments.acquirer.CaptureClient.capture(CaptureClient.java:21)\n  at com.payments.checkout.CaptureService.complete(CaptureService.java:57)",
+};
+
 export const initialCards: Card[] = [
+  { ...DEMO_ALERT, id: "c16", x: 1960, y: 40 },
+  { ...DEMO_QUERY, id: "c17", x: 1960, y: 420 },
+  { ...DEMO_MESSAGE, id: "c18", x: 1960, y: 860 },
+  { ...DEMO_LOGS, id: "c19", x: 1960, y: 1120 },
   { id: "c13", kind: "actions", x: 1560, y: 40, title: "Incident follow-up", items: [
     { id: "a1", text: "Review capture idempotency fix", owner: "Vick Almuallem", status: "In progress", sourceIds: ["c8"] },
     { id: "a2", text: "Validate conversion after mitigation", owner: "S. Lindqvist", status: "To do", sourceIds: ["c7"] },
@@ -536,6 +621,14 @@ export function newCard(kind: CardKind, x: number, y: number): Card {
   const id = `c${++n}-${Date.now().toString(36)}`;
   const base = { id, x, y };
   switch (kind) {
+    case "alert":
+      return { ...base, ...DEMO_ALERT, title: "New alert", state: "Firing", started: "now", stopped: "" };
+    case "query":
+      return { ...base, ...DEMO_QUERY };
+    case "message":
+      return { ...base, ...DEMO_MESSAGE };
+    case "logs":
+      return { ...base, ...DEMO_LOGS };
     case "actions":
       return { ...base, kind, title: "Action items", items: [] };
     case "hypothesis":
