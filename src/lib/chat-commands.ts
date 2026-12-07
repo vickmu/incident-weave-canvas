@@ -19,6 +19,7 @@ export const CHAT_COMMANDS = [
     description: "Summarize the incident",
     prompt: "Summarize the incident",
   },
+  { id: "create", label: "/create", description: "Generate a card for the canvas", prompt: "Create a " },
   { id: "tokens", label: "/tokens", description: "Fetch checkout tokens", prompt: "Pull " },
   { id: "new-chat", label: "/new-chat", description: "Start a new chat" },
 ];

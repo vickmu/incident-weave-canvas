@@ -49,11 +49,14 @@ import {
 } from "lucide-react";
 import type { Card } from "@/lib/triage-data";
 import { refLabel } from "@/lib/triage-data";
+import { splitReply, spokenText } from "@/lib/chat-cards";
+import { GeneratedCard } from "./GeneratedCard";
 import { cn } from "@/lib/utils";
 
 export type { Agent };
 type Msg = ChatMsg;
 const textOf = (message: Msg) => message.parts.map((part) => part.text).join("");
+const speechOf = (message: Msg) => spokenText(textOf(message));
 
 function AudioButton({ text }: { text: string }) {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
@@ -512,7 +515,7 @@ export function ChatPanel({
               <div className="mt-5 space-y-2">
                 {(suggestions.length
                   ? suggestions
-                  : ["Pull EC-2PL88310QA017 and EC-9RT55120MZ442", "Summarize the incident"]
+                  : ["Pull EC-2PL88310QA017 and EC-9RT55120MZ442", "Create a logs card for the acquirer-eu timeouts", "Summarize the incident"]
                 ).map((suggestion) => (
                   <Button
                     key={suggestion}
@@ -573,7 +576,15 @@ export function ChatPanel({
                 {message.parts.map((part, index) =>
                   part.text ? (
                     message.role === "assistant" ? (
-                      <MessageResponse key={index}>{part.text}</MessageResponse>
+                      splitReply(part.text, message.id).map((segment, i) =>
+                        segment.type === "text" ? (
+                          <MessageResponse key={`${index}-${i}`}>{segment.text}</MessageResponse>
+                        ) : segment.type === "card" ? (
+                          <GeneratedCard key={segment.card.id} card={segment.card} />
+                        ) : (
+                          <Shimmer key={`${index}-${i}`}>Generating card…</Shimmer>
+                        ),
+                      )
                     ) : (
                       <p key={index} className="whitespace-pre-wrap break-words">
                         {part.text}
@@ -584,7 +595,7 @@ export function ChatPanel({
                   ),
                 )}
                 {message.role === "assistant" && textOf(message) && !message.running && (
-                  <AutoAudio text={textOf(message)} auto={message.autoplay ?? false} />
+                  <AutoAudio text={speechOf(message)} auto={message.autoplay ?? false} />
                 )}
               </MessageContent>
             </Message>

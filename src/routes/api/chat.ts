@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
-import { AGENTS } from "@/lib/ai.server";
+import { AGENTS, CARD_INSTRUCTIONS } from "@/lib/ai.server";
 
 const Body = z.object({
   agent: z.enum(["Triage", "Trace", "Code"]),
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/chat")({
             try {
               const s = await streamResponse({
                 model: "openai/gpt-6-astra",
-                instructions: `${AGENTS[agent]}\nIncident: ${incident || "INC-4821 · Checkout failures EU"}.\nThe user referenced these canvas items (JSON):\n${context || "(none)"}`,
+                instructions: `${AGENTS[agent]}\n${CARD_INSTRUCTIONS}\nIncident: ${incident || "INC-4821 · Checkout failures EU"}.\nThe user referenced these canvas items (JSON):\n${context || "(none)"}`,
                 input: messages.map((m) => ({ role: m.role, content: m.content })),
               });
               for await (const ev of s) {

@@ -1,3 +1,4 @@
+import { spokenText } from "./chat-cards";
 import {
   KIND_LABEL,
   githubPullUrl,
@@ -154,7 +155,7 @@ export function canvasPostmortem(canvas: InvestigationCanvas, chats: ChatThread[
     chat.messages.forEach((message) =>
       lines.push(
         `**${message.role === "user" ? "Responder" : message.agent || "Agent"}${message.running ? " (incomplete)" : ""}:**`,
-        message.parts.map((part) => part.text).join("\n"),
+        spokenText(message.parts.map((part) => part.text).join("\n")),
         "",
       ),
     );
