@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionsCard, HypothesisCard, RunbookCard, Card } from "@/lib/triage-data";
 import { refLabel } from "@/lib/triage-data";
+import { HypothesisAttachments } from "./HypothesisAttachments";
 
 const field =
   "w-full min-w-0 rounded-md border border-input bg-card px-2 py-1.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring";
@@ -70,7 +71,7 @@ export function FollowThroughCard({
             value={card.evidence}
             onChange={(event) => update({ evidence: event.target.value })}
           />
-          {sources(card.sourceIds)}
+          <HypothesisAttachments cards={cards} ids={card.sourceIds} onChange={(sourceIds) => update({ sourceIds })} />
         </>
       ) : card.kind === "actions" ? (
         <>

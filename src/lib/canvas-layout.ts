@@ -14,7 +14,7 @@ const DEFAULT_HEIGHT: Record<CardKind, number> = {
   compare: 210,
   note: 330,
   actions: 520,
-  hypothesis: 440,
+  hypothesis: 660,
   runbook: 520,
 };
 

@@ -18,3 +18,5 @@
 - [x] Add owned action items, pinned hypothesis states, and checkable runbook cards
 - [x] Export a postmortem from the active canvas and its chats
 - [x] Verify editing, finding-to-task creation, standalone views, and export
+- [x] Attach and detach canvas tokens/correlation IDs on hypotheses in both views
+- [x] Include attachments in postmortems and verify the full flow

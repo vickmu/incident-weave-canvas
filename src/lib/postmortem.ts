@@ -7,6 +7,7 @@ import {
   type ActionItem,
 } from "./triage-data";
 import type { ChatThread } from "@/components/triage/WorkspaceContext";
+import { attachmentLabel } from "./hypothesis-attachments";
 
 export function taskFromFinding(card: Card): ActionItem {
   return {
@@ -41,6 +42,12 @@ export function canvasPostmortem(canvas: InvestigationCanvas, chats: ChatThread[
       `### ${card.state} · ${card.title}`,
       card.theory,
       `Evidence: ${card.evidence || "Not recorded"}`,
+      `Attachments: ${
+        card.sourceIds
+          .map((id) => canvas.cards.find((item) => item.id === id))
+          .map((item) => (item ? attachmentLabel(item) : "Removed record"))
+          .join(", ") || "None"
+      }`,
       "",
     ),
   );
