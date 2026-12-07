@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { composerTrigger, CHAT_COMMANDS } from "@/lib/chat-commands";
 import {
   Conversation,
   ConversationContent,
@@ -37,6 +38,8 @@ import {
   History,
   PanelRightClose,
   PanelRightOpen,
+  AtSign,
+  Slash,
 } from "lucide-react";
 import type { Card } from "@/lib/triage-data";
 import { refLabel } from "@/lib/triage-data";
@@ -148,6 +151,19 @@ export function ChatPanel({
     if (collapsed) onToggleCollapse?.();
   };
   const [input, setInput] = useState("");
+  const [caret, setCaret] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const [activeOption, setActiveOption] = useState(0);
+  const optionsId = useId();
+  const trigger = dismissed ? null : composerTrigger(input, caret);
+  const options =
+    trigger?.symbol === "@"
+      ? cards
+          .filter((card) => `${refLabel(card)} ${card.title}`.toLowerCase().includes(trigger.query))
+          .map((card) => ({ id: card.id, label: refLabel(card), description: card.title }))
+      : trigger
+        ? CHAT_COMMANDS.filter((command) => command.id.includes(trigger.query))
+        : [];
   const [running, setRunning] = useState<Agent[]>([]);
   const busy = running.includes(agent);
   const [recording, setRecording] = useState(false);
@@ -155,6 +171,44 @@ export function ChatPanel({
   const [voiceOut, setVoiceOut] = useState(false);
   const rec = useRef<MediaRecorder | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const replaceTrigger = (replacement: string) => {
+    if (!trigger) return;
+    const next = input.slice(0, trigger.start) + replacement + input.slice(trigger.end);
+    const position = trigger.start + replacement.length;
+    setInput(next);
+    setCaret(position);
+    setDismissed(true);
+    requestAnimationFrame(() => {
+      composer.current?.focus();
+      composer.current?.setSelectionRange(position, position);
+    });
+  };
+  const pickOption = (id: string) => {
+    if (trigger?.symbol === "@") {
+      setPendingRefs([...new Set([...pendingRefs, id])]);
+      replaceTrigger("");
+      return;
+    }
+    const command = CHAT_COMMANDS.find((item) => item.id === id);
+    if (!command) return;
+    if ("agent" in command) setAgent(command.agent);
+    if (command.id === "new-chat") openChat(createChat());
+    replaceTrigger("prompt" in command ? command.prompt : "");
+  };
+  const insertTrigger = (symbol: string) => {
+    const position = composer.current?.selectionStart ?? input.length;
+    const prefix = position > 0 && !/\s/.test(input[position - 1] ?? "") ? " " : "";
+    const next = input.slice(0, position) + prefix + symbol + input.slice(position);
+    const end = position + prefix.length + 1;
+    setInput(next);
+    setCaret(end);
+    setDismissed(false);
+    setActiveOption(0);
+    requestAnimationFrame(() => {
+      composer.current?.focus();
+      composer.current?.setSelectionRange(end, end);
+    });
+  };
   useEffect(() => {
     composer.current?.focus();
   }, []);
@@ -429,9 +483,6 @@ export function ChatPanel({
         <ConversationContent className="gap-6 p-5">
           {msgs.length === 0 && (
             <div className="py-8">
-              <div className="mb-5 grid h-10 w-10 place-items-center rounded-xl bg-secondary text-foreground">
-                <span className="text-xl font-bold">T</span>
-              </div>
               <h2 className="text-lg font-semibold">What are we investigating?</h2>
               {emptyMessage && <p className="mt-2 text-sm text-muted-foreground">{emptyMessage}</p>}
               <div className="mt-5 space-y-2">
@@ -517,7 +568,40 @@ export function ChatPanel({
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
-      <div className="border-t border-border p-3">
+      <div className="relative border-t border-border p-3">
+        {trigger && (
+          <div
+            id={optionsId}
+            role="listbox"
+            aria-label={trigger.symbol === "@" ? "Card references" : "Chat commands"}
+            className="absolute bottom-full left-3 right-3 z-20 max-h-64 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-sm"
+          >
+            {options.length === 0 && (
+              <p className="p-3 text-xs text-muted-foreground">No matches</p>
+            )}
+            {options.map((option, index) => (
+              <Button
+                key={option.id}
+                id={`${optionsId}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={index === activeOption}
+                variant="ghost"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pickOption(option.id)}
+                className={cn(
+                  "h-auto w-full flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left",
+                  index === activeOption && "bg-accent",
+                )}
+              >
+                <span className="max-w-full break-words text-xs font-medium">{option.label}</span>
+                <span className="max-w-full break-words text-[11px] text-muted-foreground">
+                  {option.description}
+                </span>
+              </Button>
+            ))}
+          </div>
+        )}
         {pendingRefs.length > 0 && (
           <>
             <p className="mb-2 text-xs text-muted-foreground">
@@ -551,12 +635,62 @@ export function ChatPanel({
           <PromptInputTextarea
             ref={composer}
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setCaret(event.target.selectionStart);
+              setDismissed(false);
+              setActiveOption(0);
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+            aria-controls={trigger ? optionsId : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              trigger && options[activeOption] ? `${optionsId}-${activeOption}` : undefined
+            }
+            onKeyDown={(event) => {
+              if (!trigger || event.nativeEvent.isComposing) return;
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setDismissed(true);
+              } else if (options.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                event.preventDefault();
+                setActiveOption(
+                  (value) =>
+                    (value + (event.key === "ArrowDown" ? 1 : options.length - 1)) % options.length,
+                );
+              } else if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
+                const option = options[activeOption];
+                if (option) {
+                  event.preventDefault();
+                  pickOption(option.id);
+                }
+              }
+            }}
             placeholder={placeholder}
             className="min-h-20 px-3 text-sm"
             aria-label="Chat message"
           />
           <PromptInputFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Reference a card"
+              title="Reference a card (@)"
+              onClick={() => insertTrigger("@")}
+            >
+              <AtSign className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Chat commands"
+              title="Chat commands (/)"
+              onClick={() => insertTrigger("/")}
+            >
+              <Slash className="h-4 w-4" />
+            </Button>
             <Button
               type="button"
               variant="ghost"

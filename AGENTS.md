@@ -44,3 +44,4 @@ use the editor.
 
 - Chat threads live in WorkspaceProvider and persist to localStorage (parseSavedChats restores them); why: user chose to keep chats in this browser.
 - Chat collapse is controlled by each page while ChatPanel stays mounted; why: drafts and running replies survive hiding the panel.
+- Composer triggers and slash commands are defined in src/lib/chat-commands.ts; why: card mentions and command parsing can be tested independently of chat rendering.
