@@ -71,6 +71,7 @@ export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
             setSelected={setSelected}
             onMove={(id, x, y) => updateCard(id, { x, y })}
             onUpdate={updateCard}
+            onArrange={(cards) => setActiveCards(() => cards)}
             onDrop={add}
             onRemove={(id) => {
               setActiveCards((cards) => cards.filter((card) => card.id !== id));

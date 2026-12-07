@@ -16,6 +16,8 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  LayoutDashboard,
+  Scan,
 } from "lucide-react";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { Card, CardKind, Link } from "@/lib/triage-data";
@@ -23,6 +25,7 @@ import { KIND_LABEL } from "@/lib/triage-data";
 import { CardBody } from "./CardBody";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { arrangeBoard, boardBounds } from "@/lib/canvas-layout";
 
 export const KIND_ICON: Record<CardKind, typeof Bell> = {
   jira: Ticket,
@@ -49,6 +52,7 @@ interface Props {
   onDrop: (kind: CardKind, x: number, y: number) => void;
   onRemove: (id: string) => void;
   onReference: () => void;
+  onArrange: (cards: Card[]) => void;
   loadingTokens?: string[];
 }
 
@@ -62,6 +66,7 @@ export function Canvas({
   onDrop,
   onRemove,
   onReference,
+  onArrange,
   loadingTokens = [],
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -79,17 +84,53 @@ export function Canvas({
   const [tokensExpanded, setTokensExpanded] = useState(false);
   const tokens = cards.filter((c) => c.kind === "token");
   const [heights, setHeights] = useState<Record<string, number>>({});
+  const fitRef = useRef<() => void>(() => {});
+
+  const measuredHeights = () => {
+    const measured = { ...heights };
+    ref.current?.querySelectorAll<HTMLElement>("[data-card-id]").forEach((element) => {
+      const id = element.dataset["cardId"];
+      if (id) measured[id] = element.offsetHeight;
+    });
+    const tokenGroup = ref.current?.querySelector<HTMLElement>("[data-token-group]");
+    if (tokenGroup) measured["token-group"] = tokenGroup.offsetHeight;
+    return measured;
+  };
+  const fitCards = (items = cards) => {
+    const element = ref.current;
+    if (!element) return;
+    const bounds = boardBounds(items, measuredHeights());
+    const z = Math.min(
+      0.9,
+      Math.max(
+        0.2,
+        Math.min(
+          (element.clientWidth - 48) / bounds.width,
+          (element.clientHeight - 136) / bounds.height,
+        ),
+      ),
+    );
+    setView({
+      z,
+      x: (element.clientWidth - bounds.width * z) / 2 - bounds.x * z,
+      y: 56 - bounds.y * z,
+    });
+  };
+  fitRef.current = () => fitCards();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => fitRef.current());
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (e.target instanceof Element && e.target.closest("textarea, [data-canvas-scroll]"))
-        return;
+      if (e.target instanceof Element && e.target.closest("textarea, [data-canvas-scroll]")) return;
       e.preventDefault();
       const v = viewRef.current;
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
-      const z = Math.min(2, Math.max(0.35, v.z * Math.exp(-dy * 0.0015)));
+      const z = Math.min(2, Math.max(0.2, v.z * Math.exp(-dy * 0.0015)));
       const r = el.getBoundingClientRect();
       const px = e.clientX - r.left,
         py = e.clientY - r.top;
@@ -107,7 +148,7 @@ export function Canvas({
     const px = r.width / 2,
       py = r.height / 2;
     setView((v) => {
-      const z = Math.min(2, Math.max(0.35, v.z * f));
+      const z = Math.min(2, Math.max(0.2, v.z * f));
       const k = z / v.z;
       return { z, x: px - (px - v.x) * k, y: py - (py - v.y) * k };
     });
@@ -192,6 +233,7 @@ export function Canvas({
         </svg>
         {(tokens.length > 0 || loadingTokens.length > 0) && (
           <div
+            data-token-group
             className="absolute w-[340px] rounded-2xl border border-dashed border-border p-3"
             style={{ left: tokens[0]?.x ?? 40, top: tokens[0]?.y ?? 45 }}
           >
@@ -299,6 +341,7 @@ export function Canvas({
               <div
                 key={c.id}
                 data-testid={`card-${c.kind}`}
+                data-card-id={c.id}
                 ref={(el) => {
                   if (el && heights[c.id] !== el.offsetHeight)
                     setHeights((h) => ({ ...h, [c.id]: el.offsetHeight }));
@@ -376,6 +419,34 @@ export function Canvas({
               </div>
             );
           })}
+      </div>
+      <div className="absolute left-4 top-4 flex gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="rounded-full"
+          disabled={!cards.length}
+          title="Arrange cards by investigation group"
+          aria-label="Organize canvas"
+          onClick={() => {
+            const arranged = arrangeBoard(cards, measuredHeights());
+            onArrange(arranged);
+            fitCards(arranged);
+          }}
+        >
+          <LayoutDashboard className="h-4 w-4" />
+          Arrange
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="rounded-full"
+          title="Fit all cards"
+          aria-label="Fit all cards"
+          onClick={() => fitCards()}
+        >
+          <Scan className="h-4 w-4" />
+        </Button>
       </div>
       {cards.length === 0 && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted-foreground">

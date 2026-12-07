@@ -13,3 +13,5 @@
 - [x] Show PR status, change totals, and added/removed code in canvas and standalone references
 - [x] Verify PR changes and preserve code editing
 - [x] Restore scrolling inside GitHub code cards without zooming the canvas
+- [x] Organize both demo boards into spaced investigation groups
+- [x] Add arrange and fit controls; verify cards remain draggable

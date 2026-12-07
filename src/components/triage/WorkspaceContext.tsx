@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { extractTokens, sampleToken } from "@/lib/token-demo";
+import { arrangeBoard } from "@/lib/canvas-layout";
 import { initialCanvases, type Card, type InvestigationCanvas, type Link } from "@/lib/triage-data";
 
 export interface FetchJob {
@@ -106,7 +107,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (chatsLoaded) window.localStorage.setItem(CHATS_STORAGE_KEY, JSON.stringify(chats));
   }, [chats, chatsLoaded]);
   const [fetchJobs, setFetchJobs] = useState<FetchJob[]>([]);
-  const [canvases, setCanvases] = useState<InvestigationCanvas[]>(initialCanvases);
+  const [canvases, setCanvases] = useState<InvestigationCanvas[]>(() =>
+    initialCanvases.map((canvas) => ({ ...canvas, cards: arrangeBoard(canvas.cards) })),
+  );
   const [activeCanvasId, setActiveCanvasId] = useState(initialCanvases[0]?.id ?? "");
   const activeCanvas =
     canvases.find((canvas) => canvas.id === activeCanvasId) ?? canvases[0] ?? initialCanvases[0];
