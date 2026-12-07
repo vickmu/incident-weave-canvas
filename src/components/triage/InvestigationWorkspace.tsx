@@ -1,0 +1,93 @@
+import { Loader2, Check } from "lucide-react";
+import { useState } from "react";
+import { Canvas } from "./Canvas";
+import { ChatPanel } from "./ChatPanel";
+import { IncidentHeader } from "./IncidentHeader";
+import { WorkspaceSidebar } from "./WorkspaceSidebar";
+import { useWorkspace } from "./WorkspaceContext";
+import { newCard, type Card, type CardKind } from "@/lib/triage-data";
+
+export function InvestigationWorkspace({ threadId }: { threadId?: string }) {
+  const { activeCanvas, setActiveCards, setActiveLinks, updateCard, fetchJobs, agentJobs } =
+    useWorkspace();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [pendingRefs, setPendingRefs] = useState<string[]>([]);
+  const add = (kind: CardKind, x: number, y: number) => {
+    const card = newCard(kind, x, y);
+    const [from, rightId] = selected;
+    const next: Card =
+      card.kind === "compare" && from && rightId ? { ...card, leftId: from, rightId } : card;
+    setActiveCards((cards) => [...cards, next]);
+    if (from) setActiveLinks((links) => [...links, { from, to: card.id }]);
+    setSelected([card.id]);
+  };
+  return (
+    <div className="workspace-layout app-frame">
+      <WorkspaceSidebar {...(threadId ? { activeChatId: threadId } : {})} />
+      <section className="canvas-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-card">
+        <IncidentHeader />
+        <main className="relative min-h-0 flex-1">
+          <Canvas
+            key={activeCanvas.id}
+            loadingTokens={fetchJobs
+              .filter((job) => job.canvasId === activeCanvas.id && job.state === "running")
+              .flatMap((job) => job.tokens.slice(job.completed))}
+            cards={activeCanvas.cards}
+            links={activeCanvas.links}
+            selected={selected}
+            setSelected={setSelected}
+            onMove={(id, x, y) => updateCard(id, { x, y })}
+            onUpdate={updateCard}
+            onDrop={add}
+            onRemove={(id) => {
+              setActiveCards((cards) => cards.filter((card) => card.id !== id));
+              setActiveLinks((links) => links.filter((link) => link.from !== id && link.to !== id));
+              setSelected((ids) => ids.filter((item) => item !== id));
+            }}
+            onReference={() => {
+              setPendingRefs([...new Set([...pendingRefs, ...selected])]);
+              setSelected([]);
+            }}
+          />
+          <div className="pointer-events-none absolute right-4 top-4 w-52 space-y-2">
+            {[
+              ...fetchJobs
+                .filter((job) => job.canvasId === activeCanvas.id)
+                .map((job) => ({
+                  id: job.id,
+                  agent: "Token fetcher",
+                  state: job.state,
+                  progress: `${job.completed}/${job.tokens.length}`,
+                })),
+              ...agentJobs.filter((job) => job.canvasId === activeCanvas.id),
+            ]
+              .sort((a, b) => Number(b.state === "running") - Number(a.state === "running"))
+              .slice(0, 4)
+              .map((job) => (
+                <div
+                  key={job.id}
+                  className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs shadow-sm"
+                >
+                  {job.state === "running" ? (
+                    <Loader2 className="h-3 w-3 animate-spin text-info" />
+                  ) : (
+                    <Check className="h-3 w-3 text-success" />
+                  )}
+                  <span className="font-medium">{job.agent}</span>
+                  <span className="ml-auto text-muted-foreground">{job.progress}</span>
+                </div>
+              ))}
+          </div>
+        </main>
+      </section>
+      <div className="agent-panel">
+        <ChatPanel
+          cards={activeCanvas.cards}
+          pendingRefs={pendingRefs}
+          setPendingRefs={setPendingRefs}
+          incident={activeCanvas.name}
+        />
+      </div>
+    </div>
+  );
+}

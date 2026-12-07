@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,10 +28,16 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
+
 - Canvas data is realistic demo data in src/lib/triage-data.ts; why: user chose demo data first, real Jira/PagerDuty APIs swap in later.
 - AI calls live in server routes src/routes/api/{chat,speech,transcribe}.ts via @lovable.dev/ai-gateway; why: chat streams text, speech returns WAV for <audio>, transcribe takes multipart.
 - Agent personas (Triage, Trace, Code) are defined in src/lib/ai.server.ts; why: one place to tune how agents divide work.
 - Canvases and standalone component views share in-memory state through WorkspaceProvider; why: edits and active-canvas selection stay synchronized during client navigation.
+
+- Compose chat transcripts and composers with installed AI Elements; why: streaming Markdown, scroll behavior and accessible inputs stay consistent across views.
+- Keep simulated token fetch jobs and concurrent agent activity in WorkspaceProvider, scoped to the originating canvas; why: navigation must not move results into another incident.
+- Use semantic light-panel and dark-frame tokens in the global stylesheet; why: canvas cards and standalone views share one consistent theme.
