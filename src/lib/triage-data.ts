@@ -36,6 +36,30 @@ export function refLabel(c: Card): string {
 
 const errSeries = [0.4, 0.5, 0.4, 0.6, 0.5, 0.7, 0.6, 1.1, 2.4, 4.8, 7.9, 9.3, 8.7, 9.6, 10.2, 9.1];
 
+const CAPTURE_CLIENT_JAVA = `public final class CaptureClient {
+  private final AcquirerClient acquirer;
+  private final RetryPolicy retryPolicy;
+
+  public CaptureClient(AcquirerClient acquirer) {
+    this.acquirer = acquirer;
+    this.retryPolicy = RetryPolicy.builder()
+        .maxAttempts(5)
+        .timeout(Duration.ofSeconds(3))
+        .build();
+  }
+
+  public CaptureResult capture(Authorization auth) {
+    CaptureRequest request = new CaptureRequest(
+        auth.id(),
+        auth.amount(),
+        auth.currency()
+    );
+
+    // Retries currently reuse the request without an idempotency key.
+    return retryPolicy.execute(() -> acquirer.capture(request));
+  }
+}`;
+
 export const initialCards: Card[] = [
   { id: "c1", kind: "pagerduty", x: 60, y: 40, title: "P1 checkout-api 5xx spike", severity: "P1", service: "checkout-api", time: "04:12", acked: false, resolved: false },
   { id: "c2", kind: "jira", x: 360, y: 40, title: "Payment capture timeout", key: "PAY-2231", status: "In Progress", assignee: "M. Okafor", priority: "Highest", summary: "Capture calls to acquirer-eu exceed 3s and are retried, producing duplicate auth holds." },
@@ -50,7 +74,7 @@ export const initialCards: Card[] = [
   { id: "c6", kind: "compare", x: 660, y: 330, title: "Comparison", leftId: "c3", rightId: "c5" },
   { id: "c7", kind: "fpti", x: 960, y: 40, title: "FPTI funnel · EU", rows: [
     { page: "checkout:review", views: 48210, conv: 91.2, prev: 92.0 }, { page: "checkout:payment", views: 43970, conv: 71.4, prev: 88.6 }, { page: "checkout:confirm", views: 31390, conv: 97.9, prev: 98.1 } ] },
-  { id: "c8", kind: "code", x: 960, y: 330, title: "Capture client", file: "payments-core/src/acquirer/capture.ts", lang: "ts", repo: "payments/payments-core", branch: "fix/idempotent-capture", pr: { number: 2437, title: "Make capture retries idempotent", state: "Open", additions: 48, deletions: 9 }, code: `export async function capture(auth: Auth) {\n  return retry(() => acquirer.capture(auth), {\n    attempts: 5,\n    timeoutMs: 3000, // no idempotency key\n  });\n}` },
+  { id: "c8", kind: "code", x: 960, y: 330, title: "Capture client", file: "payments-core/src/main/java/com/payments/acquirer/CaptureClient.java", lang: "java", repo: "payments/payments-core", branch: "fix/idempotent-capture", pr: { number: 2437, title: "Make capture retries idempotent", state: "Open", additions: 48, deletions: 9 }, code: CAPTURE_CLIENT_JAVA },
 ];
 export const initialLinks: Link[] = [ { from: "c1", to: "c2" }, { from: "c2", to: "c5" }, { from: "c3", to: "c5" }, { from: "c1", to: "c4" }, { from: "c2", to: "c8" } ];
 
@@ -62,7 +86,7 @@ export const initialCanvases: InvestigationCanvas[] = [
     { id: "d3", kind: "graph", x: 60, y: 290, title: "p99 latency", metric: "acquirer-eu p99", unit: "ms", series: [410, 430, 420, 460, 450, 900, 1800, 2600, 3100, 2950, 3020, 2800], threshold: 1500, chartType: "bar" },
     { id: "d4", kind: "corr", x: 360, y: 310, title: "Slow trace", corrId: "71bd90", spans: [
       { svc: "edge-gw", start: 0, dur: 2860 }, { svc: "checkout-api", start: 30, dur: 2790 }, { svc: "payments-core", start: 180, dur: 2550 }, { svc: "acquirer-eu", start: 240, dur: 2420, err: true } ] },
-    { id: "d5", kind: "code", x: 660, y: 40, title: "Capture client", file: "payments-core/src/acquirer/capture.ts", lang: "ts", repo: "payments/payments-core", branch: "fix/idempotent-capture", pr: { number: 2429, title: "Add capture idempotency keys", state: "Draft", additions: 31, deletions: 6 }, code: `export async function capture(auth: Auth) {\n  return retry(() => acquirer.capture(auth), {\n    attempts: 5,\n    timeoutMs: 3000,\n  });\n}` },
+    { id: "d5", kind: "code", x: 660, y: 40, title: "Capture client", file: "payments-core/src/main/java/com/payments/acquirer/CaptureClient.java", lang: "java", repo: "payments/payments-core", branch: "fix/idempotent-capture", pr: { number: 2429, title: "Add capture idempotency keys", state: "Draft", additions: 31, deletions: 6 }, code: CAPTURE_CLIENT_JAVA },
   ], links: [{ from: "d1", to: "d2" }, { from: "d1", to: "d3" }, { from: "d2", to: "d5" }] },
 ];
 
@@ -80,7 +104,7 @@ export function newCard(kind: CardKind, x: number, y: number): Card {
     case "graph": return { ...base, kind, title: "p99 latency", metric: "acquirer-eu p99", unit: "ms", series: [410, 430, 420, 460, 450, 900, 1800, 2600, 3100, 2950, 3020, 2800], threshold: 1500, chartType: "line" };
     case "fpti": return { ...base, kind, title: "FPTI funnel · EU", rows: [
       { page: "checkout:review", views: 48210, conv: 91.2, prev: 92.0 }, { page: "checkout:payment", views: 43970, conv: 71.4, prev: 88.6 }, { page: "checkout:confirm", views: 31390, conv: 97.9, prev: 98.1 } ] };
-    case "code": return { ...base, kind, title: "Capture client", file: "payments-core/src/acquirer/capture.ts", lang: "ts", repo: "payments/payments-core", branch: "fix/capture-retries", pr: { number: 2400 + n, title: "Harden capture retry policy", state: "Draft", additions: 24, deletions: 7 }, code: `export async function capture(auth: Auth) {\n  return retry(() => acquirer.capture(auth), {\n    attempts: 5,\n    timeoutMs: 3000, // no idempotency key\n  });\n}` };
+    case "code": return { ...base, kind, title: "Capture client", file: "payments-core/src/main/java/com/payments/acquirer/CaptureClient.java", lang: "java", repo: "payments/payments-core", branch: "fix/capture-retries", pr: { number: 2400 + n, title: "Harden capture retry policy", state: "Draft", additions: 24, deletions: 7 }, code: CAPTURE_CLIENT_JAVA };
     case "compare": return { ...base, kind, title: "Comparison" };
   }
 }

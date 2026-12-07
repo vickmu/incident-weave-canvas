@@ -129,7 +129,7 @@ export function CardBody({ card, all, update }: { card: Card; all: Card[]; updat
           <p className="truncate font-mono text-[10px] text-muted-foreground">{card.file}</p>
           <p className="truncate font-mono text-[10px] text-info">{card.repo} · PR #{card.pr.number}</p>
           <textarea aria-label="Code" spellCheck={false} value={card.code} onChange={(e) => update({ code: e.target.value })} onPointerDown={(e) => e.stopPropagation()}
-            className="h-32 w-full resize-none rounded bg-background p-2 font-mono text-[11px] leading-relaxed text-success outline-hidden focus:ring-1 focus:ring-ring" />
+            className="h-48 w-full resize-y rounded bg-background p-3 font-mono text-xs leading-6 text-success outline-hidden focus:ring-1 focus:ring-ring" />
         </div>
       );
     case "compare": {

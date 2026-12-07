@@ -48,7 +48,7 @@ export function RecordDetail({ card, cards, onUpdate }: { card: Card; cards: Car
   const update = (patch: Partial<Card>) => onUpdate(card.id, patch);
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6 lg:p-8">
+    <div className={cn("mx-auto w-full p-6 lg:p-8", card.kind === "code" ? "max-w-7xl" : "max-w-5xl")}>
       <div className="mb-6 flex items-start gap-4 border-b border-border pb-6">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><Icon className="h-5 w-5" /></span>
         <div className="min-w-0">
@@ -185,9 +185,9 @@ function CodeReference({ card, onUpdate }: { card: Extract<Card, { kind: "code" 
         <section className="rounded-lg border border-border bg-background/40 p-4"><div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground"><GitPullRequest className="h-4 w-4" /> Pull request</p><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", card.pr.state === "Open" ? "bg-success/15 text-success" : card.pr.state === "Merged" ? "bg-info/15 text-info" : "bg-muted text-muted-foreground")}>{card.pr.state}</span></div><p className="mt-2 font-medium">#{card.pr.number} · {card.pr.title}</p><p className="mt-2 font-mono text-xs"><span className="text-success">+{card.pr.additions}</span> <span className="text-destructive">−{card.pr.deletions}</span></p></section>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background/40 p-4"><div><p className="font-mono text-sm">{card.file}</p><p className="mt-1 text-xs text-muted-foreground">This code block and its PR context are included when referenced in chat.</p></div><div className="flex items-center gap-2"><span className="rounded bg-success/15 px-2 py-1 font-mono text-xs uppercase text-success">{card.lang}</span><CopyButton value={card.code} label="Copy code" /></div></div>
-      <div className="grid grid-cols-[42px_1fr] overflow-hidden rounded-lg border border-border bg-background">
-        <pre aria-hidden className="border-r border-border bg-secondary/60 py-5 text-right font-mono text-sm leading-7 text-muted-foreground">{card.code.split("\n").map((_, index) => `${index + 1}\n`).join("")}</pre>
-        <textarea aria-label="Code editor" spellCheck={false} value={card.code} onChange={(event) => onUpdate({ code: event.target.value })} className="h-[420px] w-full resize-y bg-transparent p-5 font-mono text-sm leading-7 text-success outline-none focus:ring-1 focus:ring-ring" />
+      <div className="grid grid-cols-[52px_1fr] overflow-hidden rounded-lg border border-border bg-background">
+        <pre aria-hidden className="border-r border-border bg-secondary/60 px-3 py-6 text-right font-mono text-base leading-8 text-muted-foreground">{card.code.split("\n").map((_, index) => `${index + 1}\n`).join("")}</pre>
+        <textarea aria-label="Code editor" spellCheck={false} wrap="off" value={card.code} onChange={(event) => onUpdate({ code: event.target.value })} className="h-[620px] min-h-[55vh] w-full resize-y bg-transparent p-6 font-mono text-base leading-8 text-success outline-none focus:ring-1 focus:ring-ring" />
       </div>
     </div>
   );
